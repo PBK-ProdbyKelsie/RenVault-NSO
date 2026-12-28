@@ -197,6 +197,16 @@ data class Settings(
 )
 
 @Serializable
+data class RemoteSyncConfig(
+    @SerialName("enabled") val enabled: Boolean = false,
+    @SerialName("provider") val provider: String = "webdav",
+    @SerialName("server") val server: String = "",
+    @SerialName("path") val path: String = "/RenVault",
+    @SerialName("username") val username: String = "",
+    @SerialName("password") val password: String = "",
+)
+
+@Serializable
 data class Profile(
     @SerialName("name") val name: String = "",
     @SerialName("apple_id") val appleId: String = "",

@@ -34,6 +34,9 @@ const (
 	OpImportArchive        uint32 = 0x101F
 	OpInspectBackup        uint32 = 0x1020
 	OpExportArchive        uint32 = 0x1021
+	OpRemoteSyncGet        uint32 = 0x1022
+	OpRemoteSyncSet        uint32 = 0x1023
+	OpRemoteSyncNow        uint32 = 0x1024
 )
 
 const (

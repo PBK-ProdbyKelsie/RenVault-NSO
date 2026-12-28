@@ -398,6 +398,18 @@ interface RvStrings {
     val trayQuit: String
     val photoFilter: String
     val settingsSyncTitle: String
+    val remoteSyncTitle: String
+    val remoteSyncProvider: String
+    val remoteSyncEnabled: String
+    val remoteSyncServer: String
+    val remoteSyncServerHint: String
+    val remoteSyncPath: String
+    val remoteSyncPathHint: String
+    val remoteSyncUsername: String
+    val remoteSyncPassword: String
+    val remoteSyncDisabled: String
+    val remoteSyncSave: String
+    val remoteSyncFailed: String
     val authLocalAction: String
     val authLocalTitle: String
     val authLocalHint: String

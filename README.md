@@ -5,7 +5,7 @@ An open-source password and passkey manager for Android, Windows, Linux and macO
 RenVault works in one of two modes:
 
 - **iCloud Keychain** – sign in with your Apple Account and RenVault reads and writes the same passwords and passkeys you use on iPhone, iPad and Mac.
-- **Local vault** – no account and no server. The vault lives on your devices and syncs directly between the ones you pair with a QR code.
+- **Local vault** – no RenVault account. The vault lives on your devices and syncs directly between the ones you pair with a QR code. You can also sync it through a WebDAV server, an FTP server with TLS, or an SMB share.
 
 ## Features
 
@@ -18,6 +18,7 @@ RenVault works in one of two modes:
   - Windows 11 24H2 and newer: RenVault as a passkey provider in Windows (experimental)
 - Unlock with fingerprint, face, Windows Hello or the device PIN
 - Encrypted `.renvault` backups and CSV import
+- Optional local vault sync through WebDAV, FTP over TLS, or SMB
 - Checks whether a password appeared in a known data breach
 - Material 3 Expressive design, light and dark theme
 
@@ -79,6 +80,8 @@ RenVault has no servers, no account of its own and no analytics. Your passwords 
 | GitHub | Nothing about you: it downloads Apple's public password rules | Checking that a password fits a website's rules |
 
 In local mode nothing reaches Apple or the anisette server.
+
+When remote sync is enabled for a local vault, RenVault stores per-device sync snapshots in the selected server folder. Vault records and profile data in those snapshots are encrypted; device IDs, public keys, clocks, and remembered network addresses remain visible to the selected service. Use a full HTTP or HTTPS URL for WebDAV, `host:port` for FTP or SMB, and include the SMB share as the first part of its folder path (for example `Backups/RenVault`). The connection settings are stored inside the encrypted vault. FTP connections require explicit TLS.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
 

@@ -45,6 +45,7 @@ import io.lauren.renvault.lib.websitesOk
 import io.lauren.renvault.lib.RvSecretSource
 import io.lauren.renvault.lib.RvSortField
 import io.lauren.renvault.lib.RvStrings
+import io.lauren.renvault.bridge.RemoteSyncConfig
 import io.lauren.renvault.lib.RvWebItem
 import io.lauren.renvault.lib.RvWifiItem
 import io.lauren.renvault.lib.RvZoneKind
@@ -160,6 +161,7 @@ fun RvHomePage(
     onSignOut: () -> Unit = {},
     onAnisette: suspend (String) -> Boolean = { true },
     onNames: suspend (List<RvNameSwap>) -> Unit = {},
+    onRemoteSync: suspend (RemoteSyncConfig) -> Unit = {},
     onNameNotice: (Boolean) -> Unit = {},
     devices: RvDeviceActions? = null,
     backup: RvBackupActions? = null,
@@ -508,6 +510,7 @@ fun RvHomePage(
                 searching = false
             },
             onNames = onNames,
+            onRemoteSync = onRemoteSync,
             onNameNotice = onNameNotice,
             devices = devices,
             backup = backup,

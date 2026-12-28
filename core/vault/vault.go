@@ -38,6 +38,7 @@ type Vault struct {
 
 	mu        sync.Mutex
 	freshMu   sync.Mutex
+	remoteMu  sync.Mutex
 	vf        *vaultFile
 	k         []byte
 	p         *payload

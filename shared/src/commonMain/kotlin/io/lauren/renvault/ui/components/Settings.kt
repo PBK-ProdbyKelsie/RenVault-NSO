@@ -68,6 +68,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import io.lauren.renvault.lib.RvBiometricCancelled
@@ -90,6 +93,7 @@ import io.lauren.renvault.lib.setAutofillInline
 import io.lauren.renvault.lib.setClipboardClearSeconds
 import io.lauren.renvault.lib.RvNameSwap
 import io.lauren.renvault.lib.RvStrings
+import io.lauren.renvault.bridge.RemoteSyncConfig
 import io.lauren.renvault.lib.relativeOf
 import io.lauren.renvault.ui.LocalLocale
 import io.lauren.renvault.ui.LocalNameMask
@@ -137,9 +141,10 @@ data class RvSettingsState(
     val nameNotice: Boolean = true,
     val local: Boolean = false,
     val devices: List<RvDevice> = emptyList(),
+    val remoteSync: RemoteSyncConfig = RemoteSyncConfig(),
 )
 
-private enum class SettingsPage { Root, Language, Icons, Names, Devices, About, Updates, Export, Import }
+private enum class SettingsPage { Root, Language, Icons, Names, Devices, RemoteSync, About, Updates, Export, Import }
 
 @Composable
 fun RvSettingsScreen(
@@ -158,6 +163,7 @@ fun RvSettingsScreen(
     onAnisette: suspend (String) -> Boolean = { true },
     onShowPwned: () -> Unit = {},
     onNames: suspend (List<RvNameSwap>) -> Unit = {},
+    onRemoteSync: suspend (RemoteSyncConfig) -> Unit = {},
     onOpenItem: (String) -> Unit = {},
     onNameNotice: (Boolean) -> Unit = {},
     devices: RvDeviceActions? = null,
@@ -203,6 +209,13 @@ fun RvSettingsScreen(
                     onBack = { page = SettingsPage.Root },
                 )
             }
+            SettingsPage.RemoteSync -> RemoteSyncPage(
+                config = state.remoteSync,
+                strings = strings,
+                dialog = dialog,
+                onBack = { page = SettingsPage.Root },
+                onSave = onRemoteSync,
+            )
             SettingsPage.Export, SettingsPage.Import -> backup?.let { actions ->
                 TransferPage(
                     mode = if (shown == SettingsPage.Export) TransferMode.Export else TransferMode.Import,
@@ -231,6 +244,7 @@ fun RvSettingsScreen(
                 onIcons = { page = SettingsPage.Icons },
                 onNames = { page = SettingsPage.Names },
                 onDevices = { page = SettingsPage.Devices },
+                onRemoteSync = { page = SettingsPage.RemoteSync },
                 onExport = { page = SettingsPage.Export },
                 onImport = { page = SettingsPage.Import },
                 devices = devices,
@@ -270,6 +284,101 @@ fun RvSettingsDialog(onDismiss: () -> Unit, content: @Composable () -> Unit) {
     }
 }
 
+@Composable
+private fun RemoteSyncPage(
+    config: RemoteSyncConfig,
+    strings: RvStrings,
+    dialog: Boolean,
+    onBack: () -> Unit,
+    onSave: suspend (RemoteSyncConfig) -> Unit,
+) {
+    var draft by remember(config) { mutableStateOf(config) }
+    var busy by remember { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val background = if (dialog) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = background,
+        topBar = {
+            RvPageBar(
+                title = strings.remoteSyncTitle,
+                scrolled = false,
+                background = background,
+                navigationIcon = {
+                    IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                        Icon(RvBackIcon, contentDescription = strings.settingsClose)
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Text(strings.remoteSyncProvider, style = MaterialTheme.typography.titleMedium)
+            listOf("webdav", "ftp", "smb").forEach { provider ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { draft = draft.copy(provider = provider) },
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = draft.provider == provider, onClick = { draft = draft.copy(provider = provider) })
+                    Text(if (provider == "ftp") "FTP (TLS)" else provider.uppercase(), modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            RvTextField(
+                value = draft.server,
+                onValueChange = { draft = draft.copy(server = it) },
+                label = strings.remoteSyncServer,
+                supporting = strings.remoteSyncServerHint,
+            )
+            RvTextField(
+                value = draft.path,
+                onValueChange = { draft = draft.copy(path = it) },
+                label = strings.remoteSyncPath,
+                supporting = strings.remoteSyncPathHint,
+            )
+            RvTextField(
+                value = draft.username,
+                onValueChange = { draft = draft.copy(username = it) },
+                label = strings.remoteSyncUsername,
+            )
+            RvTextField(
+                value = draft.password,
+                onValueChange = { draft = draft.copy(password = it) },
+                label = strings.remoteSyncPassword,
+                secret = true,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = draft.enabled, onCheckedChange = { draft = draft.copy(enabled = it) })
+                Text(strings.remoteSyncEnabled, modifier = Modifier.padding(start = 12.dp))
+            }
+            if (failed) Text(strings.remoteSyncFailed, color = MaterialTheme.colorScheme.error)
+            OutlinedButton(
+                enabled = !busy,
+                onClick = {
+                    scope.launch {
+                        busy = true
+                        failed = false
+                        try {
+                            onSave(draft)
+                        } catch (_: Throwable) {
+                            failed = true
+                        } finally {
+                            busy = false
+                        }
+                    }
+                },
+                shapes = ButtonDefaults.shapes(),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(strings.remoteSyncSave)
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalTime::class)
 @Composable
 private fun RootPage(
@@ -283,6 +392,7 @@ private fun RootPage(
     onIcons: () -> Unit,
     onNames: () -> Unit,
     onDevices: () -> Unit,
+    onRemoteSync: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
     devices: RvDeviceActions?,
@@ -434,7 +544,7 @@ private fun RootPage(
                     RvSection(title = strings.settingsSyncTitle) {
                         RvSegment(
                             index = 0,
-                            count = 1,
+                            count = 2,
                             onClick = onDevices,
                             leading = { SettingBadge(RvDevicesIcon, accents.blue) },
                             supporting = {
@@ -442,6 +552,17 @@ private fun RootPage(
                             },
                         ) {
                             Text(strings.devicesTitle)
+                        }
+                        RvSegment(
+                            index = 1,
+                            count = 2,
+                            onClick = onRemoteSync,
+                            leading = { SettingBadge(RvSyncIcon, accents.teal) },
+                            supporting = {
+                                Text(if (state.remoteSync.enabled) state.remoteSync.provider.uppercase() + " · " + state.remoteSync.server else strings.remoteSyncDisabled)
+                            },
+                        ) {
+                            Text(strings.remoteSyncTitle)
                         }
                     }
                 }

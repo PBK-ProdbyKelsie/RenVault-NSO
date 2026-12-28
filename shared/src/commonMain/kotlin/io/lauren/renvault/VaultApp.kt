@@ -63,6 +63,7 @@ import androidx.compose.runtime.key
 import io.lauren.renvault.bridge.EditPassword
 import io.lauren.renvault.bridge.Profile
 import io.lauren.renvault.bridge.Settings
+import io.lauren.renvault.bridge.RemoteSyncConfig
 import io.lauren.renvault.bridge.SyncState
 import io.lauren.renvault.bridge.Vault
 import io.lauren.renvault.lib.writePreference
@@ -140,6 +141,7 @@ fun RvVaultApp(
     var passkeys by remember { mutableStateOf(emptyList<RvPasskeyItem>()) }
     var profile by remember { mutableStateOf(Profile()) }
     var settings by remember { mutableStateOf(Settings()) }
+    var remoteSync by remember { mutableStateOf(RemoteSyncConfig()) }
     var sync by remember { mutableStateOf(SyncState()) }
     var choices by remember { mutableStateOf(emptyList<Int>()) }
     var photo by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -233,6 +235,7 @@ fun RvVaultApp(
         loadQuick()
         loadDevices()
         settings = runCatching { Vault.settings() }.getOrDefault(Settings())
+        remoteSync = runCatching { Vault.remoteSync() }.getOrDefault(RemoteSyncConfig())
         choices = runCatching { Vault.autoLockChoices() }.getOrDefault(emptyList())
         pwnedAt = runCatching { Vault.pwnedInfo().checkedAt }.getOrDefault(0L)
         names = runCatching { Vault.names() }.getOrDefault(emptyList()).map { RvNameSwap(it.from, it.to) }
@@ -713,6 +716,7 @@ fun RvVaultApp(
                                 names = names,
                                 nameNotice = nameNotice,
                                 local = profile.local,
+                                remoteSync = remoteSync,
                                 devices = devices,
                             ),
                             sortField = sortFieldOf(settings.sortField),
@@ -771,6 +775,11 @@ fun RvVaultApp(
                             onNameNotice = { shown ->
                             nameNotice = shown
                             writePreference(NameNoticeKey, if (shown) "on" else "off")
+                        },
+                        onRemoteSync = { next ->
+                            Vault.setRemoteSync(next)
+                            remoteSync = next
+                            Vault.syncRemoteNow()
                         },
                         devices = if (profile.local) deviceActions else null,
                         backup = backupActions,

@@ -99,6 +99,12 @@ object Vault {
 
     suspend fun settings(): Settings = receive(Op.VAULT_SETTINGS)
 
+    suspend fun remoteSync(): RemoteSyncConfig = receive(Op.REMOTE_SYNC_GET)
+
+    suspend fun setRemoteSync(config: RemoteSyncConfig) = send(Op.REMOTE_SYNC_SET, config)
+
+    suspend fun syncRemoteNow() = send(Op.REMOTE_SYNC_NOW)
+
     suspend fun setSort(field: String, ascending: Boolean) =
         send(Op.VAULT_SET_SORT, SortRequest(field, ascending))
 

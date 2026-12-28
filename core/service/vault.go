@@ -82,6 +82,30 @@ func installVault() {
 		}, nil
 	})
 
+	query(bridge.OpRemoteSyncGet, func(context.Context) (vault.RemoteSyncConfig, error) {
+		active, err := opened()
+		if err != nil {
+			return vault.RemoteSyncConfig{}, err
+		}
+		return active.RemoteSync(), nil
+	})
+
+	command(bridge.OpRemoteSyncSet, func(_ context.Context, request vault.RemoteSyncConfig) error {
+		active, err := unlocked()
+		if err != nil {
+			return err
+		}
+		return active.SetRemoteSync(request)
+	})
+
+	command(bridge.OpRemoteSyncNow, func(ctx context.Context, _ none) error {
+		active, err := unlocked()
+		if err != nil {
+			return err
+		}
+		return active.SyncRemote(ctx)
+	})
+
 	command(bridge.OpVaultSetSort, func(_ context.Context, request sortRequest) error {
 		active, err := opened()
 		if err != nil {

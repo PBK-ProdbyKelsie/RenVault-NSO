@@ -93,6 +93,18 @@ import io.lauren.renvault.resources.tray_open
 import io.lauren.renvault.resources.tray_quit
 import io.lauren.renvault.resources.photo_filter
 import io.lauren.renvault.resources.settings_sync_title
+import io.lauren.renvault.resources.remote_sync_title
+import io.lauren.renvault.resources.remote_sync_provider
+import io.lauren.renvault.resources.remote_sync_enabled
+import io.lauren.renvault.resources.remote_sync_server
+import io.lauren.renvault.resources.remote_sync_server_hint
+import io.lauren.renvault.resources.remote_sync_path
+import io.lauren.renvault.resources.remote_sync_path_hint
+import io.lauren.renvault.resources.remote_sync_username
+import io.lauren.renvault.resources.remote_sync_password
+import io.lauren.renvault.resources.remote_sync_disabled
+import io.lauren.renvault.resources.remote_sync_save
+import io.lauren.renvault.resources.remote_sync_failed
 import io.lauren.renvault.resources.auth_local_action
 import io.lauren.renvault.resources.auth_local_title
 import io.lauren.renvault.resources.auth_local_hint
@@ -1607,6 +1619,18 @@ private class ResourceStrings(
     override val trayQuit: String get() = text(Res.string.tray_quit)
     override val photoFilter: String get() = text(Res.string.photo_filter)
     override val settingsSyncTitle: String get() = text(Res.string.settings_sync_title)
+    override val remoteSyncTitle: String get() = text(Res.string.remote_sync_title)
+    override val remoteSyncProvider: String get() = text(Res.string.remote_sync_provider)
+    override val remoteSyncEnabled: String get() = text(Res.string.remote_sync_enabled)
+    override val remoteSyncServer: String get() = text(Res.string.remote_sync_server)
+    override val remoteSyncServerHint: String get() = text(Res.string.remote_sync_server_hint)
+    override val remoteSyncPath: String get() = text(Res.string.remote_sync_path)
+    override val remoteSyncPathHint: String get() = text(Res.string.remote_sync_path_hint)
+    override val remoteSyncUsername: String get() = text(Res.string.remote_sync_username)
+    override val remoteSyncPassword: String get() = text(Res.string.remote_sync_password)
+    override val remoteSyncDisabled: String get() = text(Res.string.remote_sync_disabled)
+    override val remoteSyncSave: String get() = text(Res.string.remote_sync_save)
+    override val remoteSyncFailed: String get() = text(Res.string.remote_sync_failed)
     override val authLocalAction: String get() = text(Res.string.auth_local_action)
     override val authLocalTitle: String get() = text(Res.string.auth_local_title)
     override val authLocalHint: String get() = text(Res.string.auth_local_hint)

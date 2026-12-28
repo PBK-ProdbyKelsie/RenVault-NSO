@@ -68,7 +68,8 @@ type payload struct {
 	ProfilePhoto     []byte `cbor:"profile_photo,omitempty"`
 	ProfilePhotoType string `cbor:"profile_photo_type,omitempty"`
 
-	Settings Settings `cbor:"settings,omitempty"`
+	Settings   Settings         `cbor:"settings,omitempty"`
+	RemoteSync RemoteSyncConfig `cbor:"remote_sync,omitempty"`
 
 	Names []NameSwap `cbor:"names,omitempty"`
 

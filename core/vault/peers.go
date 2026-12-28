@@ -502,7 +502,9 @@ func (v *Vault) syncPeers() error {
 			}
 		}
 	}
-	return nil
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	return v.syncRemote(ctx)
 }
 
 var (
