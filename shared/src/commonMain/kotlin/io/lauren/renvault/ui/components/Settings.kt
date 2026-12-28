@@ -10,6 +10,7 @@ import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.TooltipBox
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.Row
@@ -295,6 +296,7 @@ private fun RemoteSyncPage(
     var draft by remember(config) { mutableStateOf(config) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var invalid by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val background = if (dialog) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface
     Scaffold(
@@ -317,52 +319,98 @@ private fun RemoteSyncPage(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(padding).padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Text(strings.remoteSyncProvider, style = MaterialTheme.typography.titleMedium)
+            Text(
+                strings.remoteSyncProvider,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
             listOf("webdav", "ftp", "smb").forEach { provider ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable { draft = draft.copy(provider = provider) },
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        draft = draft.copy(provider = provider)
+                        invalid = false
+                    },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RadioButton(selected = draft.provider == provider, onClick = { draft = draft.copy(provider = provider) })
-                    Text(if (provider == "ftp") "FTP (TLS)" else provider.uppercase(), modifier = Modifier.padding(start = 8.dp))
+                    RadioButton(
+                        selected = draft.provider == provider,
+                        onClick = {
+                            draft = draft.copy(provider = provider)
+                            invalid = false
+                        },
+                    )
+                    Text(
+                        if (provider == "ftp") "FTP (TLS)" else provider.uppercase(),
+                        modifier = Modifier.padding(start = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
             RvTextField(
                 value = draft.server,
-                onValueChange = { draft = draft.copy(server = it) },
+                onValueChange = {
+                    draft = draft.copy(server = it)
+                    invalid = false
+                },
                 label = strings.remoteSyncServer,
                 supporting = strings.remoteSyncServerHint,
             )
             RvTextField(
                 value = draft.path,
-                onValueChange = { draft = draft.copy(path = it) },
+                onValueChange = {
+                    draft = draft.copy(path = it)
+                    invalid = false
+                },
                 label = strings.remoteSyncPath,
                 supporting = strings.remoteSyncPathHint,
             )
             RvTextField(
                 value = draft.username,
-                onValueChange = { draft = draft.copy(username = it) },
+                onValueChange = {
+                    draft = draft.copy(username = it)
+                    invalid = false
+                },
                 label = strings.remoteSyncUsername,
             )
             RvTextField(
                 value = draft.password,
-                onValueChange = { draft = draft.copy(password = it) },
+                onValueChange = {
+                    draft = draft.copy(password = it)
+                    invalid = false
+                },
                 label = strings.remoteSyncPassword,
                 secret = true,
             )
+            if (invalid) {
+                Text(strings.remoteSyncServerRequired, color = MaterialTheme.colorScheme.error)
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = draft.enabled, onCheckedChange = { draft = draft.copy(enabled = it) })
-                Text(strings.remoteSyncEnabled, modifier = Modifier.padding(start = 12.dp))
+                Switch(
+                    checked = draft.enabled,
+                    onCheckedChange = {
+                        draft = draft.copy(enabled = it)
+                        invalid = false
+                    },
+                )
+                Text(
+                    strings.remoteSyncEnabled,
+                    modifier = Modifier.padding(start = 12.dp),
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
             }
             if (failed) Text(strings.remoteSyncFailed, color = MaterialTheme.colorScheme.error)
             OutlinedButton(
                 enabled = !busy,
                 onClick = {
+                    invalid = draft.enabled && !validRemoteSyncSetup(draft)
+                    if (invalid) return@OutlinedButton
                     scope.launch {
                         busy = true
                         failed = false
                         try {
                             onSave(draft)
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
                         } catch (_: Throwable) {
                             failed = true
                         } finally {
@@ -548,10 +596,13 @@ private fun RootPage(
                             onClick = onDevices,
                             leading = { SettingBadge(RvDevicesIcon, accents.blue) },
                             supporting = {
-                                Text(strings.devicesCount(state.devices.size) + " · " + (lastPeer ?: strings.devicesNever))
+                                Text(
+                                    text = strings.devicesCount(state.devices.size) + " · " + (lastPeer ?: strings.devicesNever),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             },
                         ) {
-                            Text(strings.devicesTitle)
+                            Text(strings.devicesTitle, color = MaterialTheme.colorScheme.onSurface)
                         }
                         RvSegment(
                             index = 1,
@@ -559,10 +610,17 @@ private fun RootPage(
                             onClick = onRemoteSync,
                             leading = { SettingBadge(RvSyncIcon, accents.teal) },
                             supporting = {
-                                Text(if (state.remoteSync.enabled) state.remoteSync.provider.uppercase() + " · " + state.remoteSync.server else strings.remoteSyncDisabled)
+                                Text(
+                                    text = if (state.remoteSync.enabled) {
+                                        state.remoteSync.provider.uppercase() + " · " + state.remoteSync.server
+                                    } else {
+                                        strings.remoteSyncDisabled
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             },
                         ) {
-                            Text(strings.remoteSyncTitle)
+                            Text(strings.remoteSyncTitle, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 }

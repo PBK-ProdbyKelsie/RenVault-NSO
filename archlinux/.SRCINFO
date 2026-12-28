@@ -1,0 +1,24 @@
+pkgbase = renvaultnso
+	pkgdesc = Password and passkey manager with WebDAV, FTP, and SMB sync
+	pkgver = 1.0.0.beta26
+	pkgrel = 1
+	url = https://github.com/PBK-ProdbyKelsie/RenVault-NSO
+	arch = x86_64
+	license = GPL-3.0-only
+	makedepends = git
+	makedepends = go
+	makedepends = jdk-openjdk
+	depends = alsa-lib
+	depends = fontconfig
+	depends = freetype2
+	depends = gcc-libs
+	depends = glibc
+	depends = libx11
+	depends = libxext
+	depends = libxi
+	depends = libxrender
+	depends = libxtst
+	source = renvaultnso::git+https://github.com/PBK-ProdbyKelsie/RenVault-NSO.git#branch=renvault-nso-new-sync-options
+	sha256sums = SKIP
+
+pkgname = renvaultnso

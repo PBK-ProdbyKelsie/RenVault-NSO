@@ -55,9 +55,8 @@ jobs:
           ./gradlew :androidApp:assembleRelease \
             -Prenvault.version="${{ steps.version.outputs.name }}" \
             -Prenvault.version_code="${{ steps.version.outputs.code }}"
-          app=$(sed -n 's/^renvault\.name=//p' gradle.properties)
           mkdir -p dist
-          cp androidApp/build/outputs/apk/release/androidApp-release.apk "dist/$app-Android-${{ steps.version.outputs.name }}.apk"
+          cp androidApp/build/outputs/apk/release/androidApp-release.apk "dist/RenVaultNSO-Android-${{ steps.version.outputs.name }}.apk"
 
       - uses: actions/upload-artifact@v7
         with:
@@ -147,7 +146,6 @@ jobs:
 
       - name: Collect the packages
         run: |
-          app=$(sed -n 's/^renvault\.name=//p' gradle.properties)
           case "${{ runner.arch }}" in
             ARM64) arch=ARM64 ;;
             *) arch=x64 ;;
@@ -157,7 +155,7 @@ jobs:
             macOS) platform=$([ "$arch" = ARM64 ] && echo macOS-Apple-Silicon || echo macOS-Intel) ;;
             *) platform="Linux-$arch" ;;
           esac
-          name="$app-$platform-${{ steps.version.outputs.name }}"
+          name="RenVaultNSO-$platform-${{ steps.version.outputs.name }}"
           binaries=desktopApp/build/compose/binaries/main
           mkdir -p dist
           for format in deb rpm msi dmg; do

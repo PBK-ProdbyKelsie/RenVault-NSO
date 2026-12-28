@@ -383,9 +383,11 @@
     <string name="settings_sync_title">Sincronizzazione</string>
     <string name="remote_sync_title">Sincronizzazione remota</string>
     <string name="remote_sync_provider">Servizio</string>
+    <string name="remote_sync_setup_hint">Scegli WebDAV, FTP con TLS o SMB per sincronizzare il vault locale tramite il tuo server. Puoi saltare e configurarlo più tardi.</string>
     <string name="remote_sync_enabled">Attiva la sincronizzazione remota</string>
     <string name="remote_sync_server">Indirizzo server</string>
     <string name="remote_sync_server_hint">WebDAV usa un URL HTTP o HTTPS; FTP e SMB richiedono host:porta.</string>
+    <string name="remote_sync_server_required">Controlla l’indirizzo del server e il percorso della cartella, poi riprova.</string>
     <string name="remote_sync_path">Percorso cartella</string>
     <string name="remote_sync_path_hint">Per SMB, inizia con il nome della condivisione, ad esempio Backup/RenVault.</string>
     <string name="remote_sync_username">Nome utente</string>

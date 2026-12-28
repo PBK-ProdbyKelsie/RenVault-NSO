@@ -48,6 +48,8 @@ import io.lauren.renvault.resources.updates_failed_download
 import io.lauren.renvault.resources.updates_failed_unsigned
 import io.lauren.renvault.resources.updates_failed_install
 import io.lauren.renvault.resources.updates_retry
+import io.lauren.renvault.resources.remote_sync_setup_hint
+import io.lauren.renvault.resources.remote_sync_server_required
 import io.lauren.renvault.resources.updates_whats_new
 import io.lauren.renvault.resources.updates_channel
 import io.lauren.renvault.resources.updates_stable_desc
@@ -1621,9 +1623,11 @@ private class ResourceStrings(
     override val settingsSyncTitle: String get() = text(Res.string.settings_sync_title)
     override val remoteSyncTitle: String get() = text(Res.string.remote_sync_title)
     override val remoteSyncProvider: String get() = text(Res.string.remote_sync_provider)
+    override val remoteSyncSetupHint: String get() = text(Res.string.remote_sync_setup_hint)
     override val remoteSyncEnabled: String get() = text(Res.string.remote_sync_enabled)
     override val remoteSyncServer: String get() = text(Res.string.remote_sync_server)
     override val remoteSyncServerHint: String get() = text(Res.string.remote_sync_server_hint)
+    override val remoteSyncServerRequired: String get() = text(Res.string.remote_sync_server_required)
     override val remoteSyncPath: String get() = text(Res.string.remote_sync_path)
     override val remoteSyncPathHint: String get() = text(Res.string.remote_sync_path_hint)
     override val remoteSyncUsername: String get() = text(Res.string.remote_sync_username)

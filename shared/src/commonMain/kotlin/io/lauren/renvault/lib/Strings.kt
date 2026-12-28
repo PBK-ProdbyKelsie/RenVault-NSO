@@ -400,9 +400,11 @@ interface RvStrings {
     val settingsSyncTitle: String
     val remoteSyncTitle: String
     val remoteSyncProvider: String
+    val remoteSyncSetupHint: String
     val remoteSyncEnabled: String
     val remoteSyncServer: String
     val remoteSyncServerHint: String
+    val remoteSyncServerRequired: String
     val remoteSyncPath: String
     val remoteSyncPathHint: String
     val remoteSyncUsername: String

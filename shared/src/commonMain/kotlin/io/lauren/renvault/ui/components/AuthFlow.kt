@@ -12,6 +12,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -77,6 +79,7 @@ import io.lauren.renvault.lib.RvBiometricCancelled
 import io.lauren.renvault.lib.RvBiometricGone
 import io.lauren.renvault.lib.RvPasswordStrength
 import io.lauren.renvault.lib.RvStrings
+import io.lauren.renvault.bridge.RemoteSyncConfig
 import io.lauren.renvault.lib.strengthLabel
 import io.lauren.renvault.lib.rememberStrength
 import io.lauren.renvault.ui.LocalStrings
@@ -93,7 +96,7 @@ private val Veil = 220.milliseconds
 private val BodyMax = 440.dp
 private const val DeviceArtFill = 0.64f
 
-private enum class AuthStep { TwoFactor, TrustedDevices, DevicePasscode, LocalChoice, LocalProfile, MasterSetup, LocalJoin }
+private enum class AuthStep { TwoFactor, TrustedDevices, DevicePasscode, RemoteSync, LocalChoice, LocalProfile, MasterSetup, LocalJoin }
 
 private enum class LocalMode { New, Join }
 
@@ -135,6 +138,7 @@ fun RvAuthFlow(
     anisette: String = "",
     onAnisette: suspend (String) -> Boolean = { true },
     backup: RvBackupActions? = null,
+    saveRemoteSync: suspend (RemoteSyncConfig) -> Unit = {},
     onDone: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -170,6 +174,9 @@ fun RvAuthFlow(
     var joinCode by remember { mutableStateOf("") }
     var joinError by remember { mutableStateOf("") }
     var importing by remember { mutableStateOf(false) }
+    var remoteSyncDraft by remember { mutableStateOf(RemoteSyncConfig(enabled = true)) }
+    var pendingRemoteSync by remember { mutableStateOf<RemoteSyncConfig?>(null) }
+    var remoteSyncError by remember { mutableStateOf(false) }
 
     val signInShake = remember { Animatable(0f) }
     val passcodeShake = remember { Animatable(0f) }
@@ -251,6 +258,7 @@ fun RvAuthFlow(
                 busy = true
                 try {
                     joinPairing(text)
+                    pendingRemoteSync?.let { saveRemoteSync(it) }
                     onDone()
                     return@launch
                 } catch (failure: Throwable) {
@@ -378,7 +386,10 @@ fun RvAuthFlow(
                 try {
                     when (local) {
                         null -> finishSetup(entered)
-                        LocalMode.New -> finishLocal(entered, profileName, profilePhoto)
+                        LocalMode.New -> {
+                            finishLocal(entered, profileName, profilePhoto)
+                            pendingRemoteSync?.let { saveRemoteSync(it) }
+                        }
                         LocalMode.Join -> finishLocal(entered, "", null)
                     }
                     if (local == LocalMode.Join) {
@@ -505,7 +516,7 @@ fun RvAuthFlow(
 
     val canGoBack = !busy && when (here) {
         AuthStep.DevicePasscode -> AuthStep.TrustedDevices in steps
-        AuthStep.LocalChoice, AuthStep.LocalProfile -> true
+        AuthStep.RemoteSync, AuthStep.LocalChoice, AuthStep.LocalProfile -> true
         AuthStep.MasterSetup -> local != null
         else -> false
     }
@@ -647,7 +658,7 @@ fun RvAuthFlow(
                         )
                         RvButton(
                             text = strings.authLocalAction,
-                            onClick = { steps += AuthStep.LocalChoice },
+                            onClick = { steps += AuthStep.RemoteSync },
                             kind = RvButtonKind.Tonal,
                             enabled = !busy,
                             icon = RvCloudOffIcon,
@@ -743,6 +754,94 @@ fun RvAuthFlow(
                             onClick = submitPasscode,
                             enabled = passcode.isNotEmpty(),
                         )
+                    },
+                )
+
+                "step:${AuthStep.RemoteSync.name}" -> AuthPage(
+                    hero = { AuthHero(RvSyncIcon, MaterialShapes.Gem) },
+                    title = strings.remoteSyncTitle,
+                    hint = strings.remoteSyncSetupHint,
+                    body = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(strings.remoteSyncProvider, style = MaterialTheme.typography.titleMedium)
+                            listOf("webdav", "ftp", "smb").forEach { provider ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().clickable {
+                                        remoteSyncDraft = remoteSyncDraft.copy(provider = provider)
+                                        remoteSyncError = false
+                                    },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    RadioButton(
+                                        selected = remoteSyncDraft.provider == provider,
+                                        onClick = {
+                                            remoteSyncDraft = remoteSyncDraft.copy(provider = provider)
+                                            remoteSyncError = false
+                                        },
+                                    )
+                                    Text(
+                                        text = if (provider == "ftp") "FTP (TLS)" else provider.uppercase(),
+                                        modifier = Modifier.padding(start = 4.dp),
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                            RvTextField(
+                                value = remoteSyncDraft.server,
+                                onValueChange = { remoteSyncDraft = remoteSyncDraft.copy(server = it) },
+                                label = strings.remoteSyncServer,
+                                supporting = strings.remoteSyncServerHint,
+                            )
+                            RvTextField(
+                                value = remoteSyncDraft.path,
+                                onValueChange = { remoteSyncDraft = remoteSyncDraft.copy(path = it) },
+                                label = strings.remoteSyncPath,
+                                supporting = strings.remoteSyncPathHint,
+                            )
+                            RvTextField(
+                                value = remoteSyncDraft.username,
+                                onValueChange = { remoteSyncDraft = remoteSyncDraft.copy(username = it) },
+                                label = strings.remoteSyncUsername,
+                            )
+                            RvTextField(
+                                value = remoteSyncDraft.password,
+                                onValueChange = { remoteSyncDraft = remoteSyncDraft.copy(password = it) },
+                                label = strings.remoteSyncPassword,
+                                secret = true,
+                            )
+                            if (remoteSyncError) {
+                                Text(
+                                    text = strings.remoteSyncServerRequired,
+                                    color = MaterialTheme.colorScheme.error,
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                        }
+                    },
+                    actions = {
+                        RvButton(
+                            text = strings.authContinueAction,
+                            onClick = {
+                                if (!validRemoteSyncSetup(remoteSyncDraft)) {
+                                    remoteSyncError = true
+                                } else {
+                                    remoteSyncError = false
+                                    pendingRemoteSync = remoteSyncDraft.copy(enabled = true)
+                                    steps += AuthStep.LocalChoice
+                                }
+                            },
+                        )
+                        TextButton(
+                            onClick = {
+                                pendingRemoteSync = null
+                                remoteSyncError = false
+                                steps += AuthStep.LocalChoice
+                            },
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.align(Alignment.CenterHorizontally),
+                        ) {
+                            Text(strings.authJoinSkip)
+                        }
                     },
                 )
 

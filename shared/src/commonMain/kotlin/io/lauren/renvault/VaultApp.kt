@@ -673,6 +673,11 @@ fun RvVaultApp(
                         anisette = anisette,
                         onAnisette = chooseAnisette,
                         backup = backupActions,
+                        saveRemoteSync = { next ->
+                            Vault.setRemoteSync(next)
+                            remoteSync = next
+                            runCatching { Vault.syncRemoteNow() }
+                        },
                         onDone = {
                             scope.launch {
                                 val open = runCatching { Vault.state().unlocked }.getOrDefault(false)
