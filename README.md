@@ -1,11 +1,15 @@
-# RenVault
+# RenVaultNSO (New Sync Options)
 
-An open-source password and passkey manager for Android, Windows, Linux and macOS.
+A fork of Lauren's RenVault password and passkey manager for Android, Windows, Linux and macOS.
 
-RenVault works in one of two modes:
+RenVault works in one of two modes by default:
 
 - **iCloud Keychain** – sign in with your Apple Account and RenVault reads and writes the same passwords and passkeys you use on iPhone, iPad and Mac.
 - **Local vault** – no RenVault account. The vault lives on your devices and syncs directly between the ones you pair with a QR code. You can also sync it through a WebDAV server, an FTP server with TLS, or an SMB share.
+
+RenVaultNSO adds more sync options:
+- **WebDAV** - If your WebDAV server supports direct database syncs, you get to use RenVault with your WebDAV server of choice.
+- **SMB/FTP** - If you wish to cache your RenVault database data on your already hosted smb or ftp server, this fork has you covered! **WAN IS NOT RECOMMENDED! ONLY USE LAN! _(though WAN is supported at your own risk)_** 
 
 ## Features
 
@@ -60,7 +64,7 @@ Then:
 
 ## Privacy and security
 
-RenVault has no servers, no account of its own and no analytics. Your passwords never pass through anyone except Apple (in iCloud mode) and your own devices.
+RenVaultNSO has no servers, no account of its own and no analytics. Your passwords never pass through anyone except Apple (in iCloud mode) or your servers of choice (Using NSO mode) and your own devices.
 
 **How your data is protected**
 
@@ -79,7 +83,7 @@ RenVault has no servers, no account of its own and no analytics. Your passwords 
 | Have I Been Pwned | The first 5 characters of the password's SHA-1 hash, never the password | Checking passwords against known breaches |
 | GitHub | Nothing about you: it downloads Apple's public password rules | Checking that a password fits a website's rules |
 
-In local mode nothing reaches Apple or the anisette server.
+In local mode nothing reaches Apple or the anisette server, while if any of the NSO modes are in use, the same type of data Apple would receive, is instead sent to a server specified by the user, using the user specified protocol.
 
 When remote sync is enabled for a local vault, RenVault stores per-device sync snapshots in the selected server folder. Vault records and profile data in those snapshots are encrypted; device IDs, public keys, clocks, and remembered network addresses remain visible to the selected service. Use a full HTTP or HTTPS URL for WebDAV, `host:port` for FTP or SMB, and include the SMB share as the first part of its folder path (for example `Backups/RenVault`). The connection settings are stored inside the encrypted vault. FTP connections require explicit TLS.
 
@@ -87,6 +91,6 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 
-RenVault is released under the [GNU General Public License v3.0](LICENSE).
+RenVaultNSO is released under the [GNU General Public License v3.0](LICENSE).
 
 RenVault is not affiliated with or endorsed by Apple. iCloud and Apple Account are trademarks of Apple Inc.
