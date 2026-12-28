@@ -70,6 +70,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, windows-11-arm, macos-latest]
     runs-on: ${{ matrix.os }}
+    env:
+      WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
+      WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
     steps:
       - uses: actions/checkout@v7
 
@@ -90,14 +93,21 @@ jobs:
 
       - name: Install the Windows ARM64 C compiler
         if: runner.os == 'Windows' && runner.arch == 'ARM64'
+        shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download --repo mstorsjo/llvm-mingw --pattern '*-ucrt-aarch64.zip' --dir "$RUNNER_TEMP/llvm-mingw"
-          unzip -q "$RUNNER_TEMP"/llvm-mingw/*.zip -d "$RUNNER_TEMP/llvm-mingw"
-          bin=$(cygpath -w "$(dirname "$(find "$RUNNER_TEMP/llvm-mingw" -name aarch64-w64-mingw32-clang.exe | head -1)")")
-          echo "$bin" >> "$GITHUB_PATH"
-          echo "CC=aarch64-w64-mingw32-clang" >> "$GITHUB_ENV"
+          $download = Join-Path $env:RUNNER_TEMP 'llvm-mingw'
+          New-Item -ItemType Directory -Force -Path $download | Out-Null
+          gh release download --repo mstorsjo/llvm-mingw --pattern '*-ucrt-aarch64.zip' --dir $download
+          if ($LASTEXITCODE -ne 0) { throw 'Unable to download the Windows ARM64 compiler' }
+          $archive = Get-ChildItem $download -Filter '*-ucrt-aarch64.zip' | Select-Object -First 1
+          if (-not $archive) { throw 'Windows ARM64 compiler archive was not found' }
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath $download -Force
+          $compiler = Get-ChildItem $download -Filter 'aarch64-w64-mingw32-clang.exe' -Recurse | Select-Object -First 1
+          if (-not $compiler) { throw 'Windows ARM64 compiler was not found' }
+          Add-Content -Path $env:GITHUB_PATH -Value $compiler.DirectoryName
+          Add-Content -Path $env:GITHUB_ENV -Value 'CC=aarch64-w64-mingw32-clang'
 
       - name: Install packaging tools
         if: runner.os == 'Linux'
@@ -112,11 +122,8 @@ jobs:
             -Prenvault.package_version="${{ steps.version.outputs.package }}"
 
       - name: Add the Windows passkey package
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && env.WINDOWS_CERT_PFX != '' && env.WINDOWS_CERT_PASSWORD != ''
         shell: pwsh
-        env:
-          WINDOWS_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX }}
-          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
         run: |
           .github/scripts/windows-sparse.ps1 `
             -AppImage desktopApp/build/compose/binaries/main/app/RenVault `
@@ -263,5 +270,9 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
+          if [[ -z "$TELEGRAM_API_ID" || -z "$TELEGRAM_API_HASH" || -z "$TELEGRAM_BOT_TOKEN" || -z "$TELEGRAM_CHAT_ID" ]]; then
+            echo "Telegram upload skipped because credentials are not configured"
+            exit 0
+          fi
           pip install -r .github/scripts/requirements.txt
           python .github/scripts/telegram_upload.py send dist "${{ steps.version.outputs.name }}" "$GITHUB_REF_NAME"
