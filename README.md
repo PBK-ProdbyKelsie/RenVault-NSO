@@ -8,8 +8,9 @@ RenVault works in one of two modes by default:
 - **Local vault** – no RenVault account. The vault lives on your devices and syncs directly between the ones you pair with a QR code. You can also sync it through a WebDAV server, an FTP server with TLS, or an SMB share.
 
 RenVaultNSO adds more sync options:
-- **WebDAV** - If your WebDAV server supports direct database syncs, you get to use RenVault with your WebDAV server of choice.
-- **SMB/FTP** - If you wish to cache your RenVault database data on your already hosted smb or ftp server, this fork has you covered! **WAN IS NOT RECOMMENDED! ONLY USE LAN! _(though WAN is supported at your own risk)_** 
+- **WebDAV** – Sync through a WebDAV endpoint that allows `PROPFIND`, `GET`, `MKCOL` and `PUT` with HTTP Basic authentication.
+- **FTPS** – Sync through FTP with explicit TLS for both the control and data connections. SFTP is not supported.
+- **SMB** – Sync through an SMB2/SMB3 share, preferably on a trusted LAN or VPN.
 
 ## Features
 
@@ -86,6 +87,15 @@ RenVaultNSO has no servers, no account of its own and no analytics. Your passwor
 In local mode nothing reaches Apple or the anisette server, while if any of the NSO modes are in use, the same type of data Apple would receive, is instead sent to a server specified by the user, using the user specified protocol.
 
 When remote sync is enabled for a local vault, RenVault stores per-device sync snapshots in the selected server folder. Vault records and profile data in those snapshots are encrypted; device IDs, public keys, clocks, and remembered network addresses remain visible to the selected service. Use a full HTTP or HTTPS URL for WebDAV, `host:port` for FTP or SMB, and include the SMB share as the first part of its folder path (for example `Backups/RenVault`). The connection settings are stored inside the encrypted vault. FTP connections require explicit TLS.
+
+### Supported WebDAV servers
+
+These are compatibility targets, not a certification of every server version or configuration. The server must allow the WebDAV methods listed above, accept HTTP Basic authentication, and grant the account read and write access to the chosen folder. Use HTTPS and an app password when the server supports or requires one.
+
+- [Nextcloud](https://docs.nextcloud.com/server/stable/developer_manual/client_apis/WebDAV/basic.html) – use the account's files endpoint, such as `https://cloud.example.com/remote.php/dav/files/alice`.
+- [ownCloud](https://doc.owncloud.com/server/10.16/classic_ui/files/access_webdav.html) – use the server's WebDAV endpoint and an account permitted to access it.
+- [Synology WebDAV Server](https://kb.synology.com/en-global/DSM/tutorial/What_network_ports_are_used_by_Synology_services) – use the configured HTTP or HTTPS WebDAV address; Synology commonly uses ports 5005 and 5006.
+- [Apache `mod_dav`](https://httpd.apache.org/docs/2.4/en/mod/mod_dav.html) – use a writable DAV collection configured with `mod_dav_fs`.
 
 To report a security problem, see [SECURITY.md](SECURITY.md).
 

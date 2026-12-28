@@ -100,10 +100,18 @@ import io.lauren.renvault.resources.remote_sync_provider
 import io.lauren.renvault.resources.remote_sync_enabled
 import io.lauren.renvault.resources.remote_sync_server
 import io.lauren.renvault.resources.remote_sync_server_hint
+import io.lauren.renvault.resources.remote_sync_webdav_server_hint
+import io.lauren.renvault.resources.remote_sync_ftp_server_hint
+import io.lauren.renvault.resources.remote_sync_smb_server_hint
 import io.lauren.renvault.resources.remote_sync_path
 import io.lauren.renvault.resources.remote_sync_path_hint
+import io.lauren.renvault.resources.remote_sync_webdav_path_hint
+import io.lauren.renvault.resources.remote_sync_ftp_path_hint
+import io.lauren.renvault.resources.remote_sync_smb_path_hint
 import io.lauren.renvault.resources.remote_sync_username
+import io.lauren.renvault.resources.remote_sync_username_hint
 import io.lauren.renvault.resources.remote_sync_password
+import io.lauren.renvault.resources.remote_sync_password_hint
 import io.lauren.renvault.resources.remote_sync_disabled
 import io.lauren.renvault.resources.remote_sync_save
 import io.lauren.renvault.resources.remote_sync_failed
@@ -1627,11 +1635,19 @@ private class ResourceStrings(
     override val remoteSyncEnabled: String get() = text(Res.string.remote_sync_enabled)
     override val remoteSyncServer: String get() = text(Res.string.remote_sync_server)
     override val remoteSyncServerHint: String get() = text(Res.string.remote_sync_server_hint)
+    override val remoteSyncWebdavServerHint: String get() = text(Res.string.remote_sync_webdav_server_hint)
+    override val remoteSyncFtpServerHint: String get() = text(Res.string.remote_sync_ftp_server_hint)
+    override val remoteSyncSmbServerHint: String get() = text(Res.string.remote_sync_smb_server_hint)
     override val remoteSyncServerRequired: String get() = text(Res.string.remote_sync_server_required)
     override val remoteSyncPath: String get() = text(Res.string.remote_sync_path)
     override val remoteSyncPathHint: String get() = text(Res.string.remote_sync_path_hint)
+    override val remoteSyncWebdavPathHint: String get() = text(Res.string.remote_sync_webdav_path_hint)
+    override val remoteSyncFtpPathHint: String get() = text(Res.string.remote_sync_ftp_path_hint)
+    override val remoteSyncSmbPathHint: String get() = text(Res.string.remote_sync_smb_path_hint)
     override val remoteSyncUsername: String get() = text(Res.string.remote_sync_username)
+    override val remoteSyncUsernameHint: String get() = text(Res.string.remote_sync_username_hint)
     override val remoteSyncPassword: String get() = text(Res.string.remote_sync_password)
+    override val remoteSyncPasswordHint: String get() = text(Res.string.remote_sync_password_hint)
     override val remoteSyncDisabled: String get() = text(Res.string.remote_sync_disabled)
     override val remoteSyncSave: String get() = text(Res.string.remote_sync_save)
     override val remoteSyncFailed: String get() = text(Res.string.remote_sync_failed)

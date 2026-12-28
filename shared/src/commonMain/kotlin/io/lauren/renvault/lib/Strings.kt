@@ -404,9 +404,17 @@ interface RvStrings {
     val remoteSyncEnabled: String
     val remoteSyncServer: String
     val remoteSyncServerHint: String
+    val remoteSyncWebdavServerHint: String
+    val remoteSyncFtpServerHint: String
+    val remoteSyncSmbServerHint: String
     val remoteSyncServerRequired: String
     val remoteSyncPath: String
     val remoteSyncPathHint: String
+    val remoteSyncWebdavPathHint: String
+    val remoteSyncFtpPathHint: String
+    val remoteSyncSmbPathHint: String
+    val remoteSyncUsernameHint: String
+    val remoteSyncPasswordHint: String
     val remoteSyncUsername: String
     val remoteSyncPassword: String
     val remoteSyncDisabled: String

@@ -20,6 +20,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -119,6 +120,15 @@ fun RvTextField(
         imeAction = if (onDone != null) ImeAction.Done else imeAction,
     )
     val keyboardAction = KeyboardActionHandler { performDefault -> onDone?.invoke() ?: performDefault() }
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedTextColor = MaterialTheme.colorScheme.onSurface,
+        unfocusedTextColor = MaterialTheme.colorScheme.onSurface,
+        disabledTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        focusedLabelColor = MaterialTheme.colorScheme.primary,
+        unfocusedLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        disabledLabelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        cursorColor = MaterialTheme.colorScheme.primary,
+    )
 
     Column(modifier = modifier.fillMaxWidth()) {
         if (secret) {
@@ -127,6 +137,8 @@ fun RvTextField(
                 modifier = fieldModifier,
                 enabled = enabled,
                 label = { Text(label) },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                colors = fieldColors,
                 leadingIcon = leadingIcon,
                 trailingIcon = trailingIcon,
                 isError = error != null,
@@ -141,6 +153,8 @@ fun RvTextField(
                 modifier = fieldModifier,
                 enabled = enabled,
                 label = { Text(label) },
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+                colors = fieldColors,
                 leadingIcon = leadingIcon,
                 trailingIcon = trailingIcon,
                 isError = error != null,

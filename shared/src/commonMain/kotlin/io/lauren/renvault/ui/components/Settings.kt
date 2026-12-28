@@ -340,7 +340,7 @@ private fun RemoteSyncPage(
                         },
                     )
                     Text(
-                        if (provider == "ftp") "FTP (TLS)" else provider.uppercase(),
+                        if (provider == "ftp") "FTPS (explicit TLS)" else provider.uppercase(),
                         modifier = Modifier.padding(start = 8.dp),
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -353,7 +353,11 @@ private fun RemoteSyncPage(
                     invalid = false
                 },
                 label = strings.remoteSyncServer,
-                supporting = strings.remoteSyncServerHint,
+                supporting = when (draft.provider) {
+                    "webdav" -> strings.remoteSyncWebdavServerHint
+                    "ftp" -> strings.remoteSyncFtpServerHint
+                    else -> strings.remoteSyncSmbServerHint
+                },
             )
             RvTextField(
                 value = draft.path,
@@ -362,7 +366,11 @@ private fun RemoteSyncPage(
                     invalid = false
                 },
                 label = strings.remoteSyncPath,
-                supporting = strings.remoteSyncPathHint,
+                supporting = when (draft.provider) {
+                    "webdav" -> strings.remoteSyncWebdavPathHint
+                    "ftp" -> strings.remoteSyncFtpPathHint
+                    else -> strings.remoteSyncSmbPathHint
+                },
             )
             RvTextField(
                 value = draft.username,
@@ -371,6 +379,7 @@ private fun RemoteSyncPage(
                     invalid = false
                 },
                 label = strings.remoteSyncUsername,
+                supporting = strings.remoteSyncUsernameHint,
             )
             RvTextField(
                 value = draft.password,
@@ -380,6 +389,7 @@ private fun RemoteSyncPage(
                 },
                 label = strings.remoteSyncPassword,
                 secret = true,
+                supporting = strings.remoteSyncPasswordHint,
             )
             if (invalid) {
                 Text(strings.remoteSyncServerRequired, color = MaterialTheme.colorScheme.error)

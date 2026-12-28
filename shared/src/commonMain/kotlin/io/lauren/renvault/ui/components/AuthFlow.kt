@@ -780,7 +780,7 @@ fun RvAuthFlow(
                                         },
                                     )
                                     Text(
-                                        text = if (provider == "ftp") "FTP (TLS)" else provider.uppercase(),
+                                        text = if (provider == "ftp") "FTPS (explicit TLS)" else provider.uppercase(),
                                         modifier = Modifier.padding(start = 4.dp),
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
@@ -790,24 +790,34 @@ fun RvAuthFlow(
                                 value = remoteSyncDraft.server,
                                 onValueChange = { remoteSyncDraft = remoteSyncDraft.copy(server = it) },
                                 label = strings.remoteSyncServer,
-                                supporting = strings.remoteSyncServerHint,
+                                supporting = when (remoteSyncDraft.provider) {
+                                    "webdav" -> strings.remoteSyncWebdavServerHint
+                                    "ftp" -> strings.remoteSyncFtpServerHint
+                                    else -> strings.remoteSyncSmbServerHint
+                                },
                             )
                             RvTextField(
                                 value = remoteSyncDraft.path,
                                 onValueChange = { remoteSyncDraft = remoteSyncDraft.copy(path = it) },
                                 label = strings.remoteSyncPath,
-                                supporting = strings.remoteSyncPathHint,
+                                supporting = when (remoteSyncDraft.provider) {
+                                    "webdav" -> strings.remoteSyncWebdavPathHint
+                                    "ftp" -> strings.remoteSyncFtpPathHint
+                                    else -> strings.remoteSyncSmbPathHint
+                                },
                             )
                             RvTextField(
                                 value = remoteSyncDraft.username,
                                 onValueChange = { remoteSyncDraft = remoteSyncDraft.copy(username = it) },
                                 label = strings.remoteSyncUsername,
+                                supporting = strings.remoteSyncUsernameHint,
                             )
                             RvTextField(
                                 value = remoteSyncDraft.password,
                                 onValueChange = { remoteSyncDraft = remoteSyncDraft.copy(password = it) },
                                 label = strings.remoteSyncPassword,
                                 secret = true,
+                                supporting = strings.remoteSyncPasswordHint,
                             )
                             if (remoteSyncError) {
                                 Text(
