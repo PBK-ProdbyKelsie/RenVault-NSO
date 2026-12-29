@@ -118,6 +118,12 @@ private const val SourceUrl = "https://github.com/Laky-64/RenVault"
 
 private const val ProfileUrl = "https://github.com/Laky-64"
 
+private const val ForkSourceLabel = "github.com/PBK-ProdbyKelsie/RenVault-NSO"
+
+private const val ForkSourceUrl = "https://github.com/PBK-ProdbyKelsie/RenVault-NSO"
+
+private const val ForkAuthor = "Kelsie"
+
 data class RvSettingsState(
     val profileName: String = "",
     val appleId: String = "",
@@ -1265,7 +1271,7 @@ private fun AboutPage(
     val copyBuild: () -> Unit = {
         copy(
             listOf(
-                "${state.appName} v${state.version}",
+                "${strings.settingsAboutAppName} v${state.version}",
                 state.versionCode.takeIf { it.isNotEmpty() }?.let { "($it)" }.orEmpty(),
                 "#${state.channel}",
                 state.commit.takeIf { it.isNotEmpty() }?.let { "($it)" }.orEmpty(),
@@ -1326,7 +1332,7 @@ private fun AboutPage(
                         )
                     }
                     Text(
-                        text = state.appName,
+                        text = strings.settingsAboutAppName,
                         style = MaterialTheme.typography.headlineMedium,
                         modifier = Modifier.padding(top = 20.dp),
                     )
@@ -1353,7 +1359,7 @@ private fun AboutPage(
                 RvSection(footer = strings.settingsAboutDisclaimer) {
                     RvSegment(
                         index = 0,
-                        count = 4,
+                        count = 5,
                         onClick = { onOpenUrl(ProfileUrl) },
                         leading = {
                             Image(
@@ -1370,7 +1376,18 @@ private fun AboutPage(
                     }
                     RvSegment(
                         index = 1,
-                        count = 4,
+                        count = 5,
+                        onClick = { onOpenUrl(ForkSourceUrl) },
+                        leading = { SettingBadge(RvGithubIcon, accents.blue) },
+                        overline = { Text(strings.settingsForkCredit) },
+                        supporting = { Text(ForkSourceLabel) },
+                        trailing = { Icon(RvOpenInNewIcon, contentDescription = null) },
+                    ) {
+                        Text(ForkAuthor)
+                    }
+                    RvSegment(
+                        index = 2,
+                        count = 5,
                         onClick = { onOpenUrl(SourceUrl) },
                         leading = { SettingBadge(RvGithubIcon, accents.teal) },
                         supporting = { Text(SourceLabel) },
@@ -1379,8 +1396,8 @@ private fun AboutPage(
                         Text(strings.settingsSourceCode)
                     }
                     RvSegment(
-                        index = 2,
-                        count = 4,
+                        index = 3,
+                        count = 5,
                         onClick = { onOpenUrl("$SourceUrl/issues") },
                         leading = { SettingBadge(RvWarningIcon, accents.orange) },
                         trailing = { Icon(RvOpenInNewIcon, contentDescription = null) },
@@ -1388,8 +1405,8 @@ private fun AboutPage(
                         Text(strings.settingsReportIssue)
                     }
                     RvSegment(
-                        index = 3,
-                        count = 4,
+                        index = 4,
+                        count = 5,
                         onClick = copyBuild,
                         leading = { SettingBadge(RvInfoIcon, accents.blue) },
                         supporting = {

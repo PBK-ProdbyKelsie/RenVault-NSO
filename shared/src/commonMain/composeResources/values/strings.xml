@@ -190,6 +190,8 @@
     <string name="settings_lock_now">Lock Now</string>
     <string name="settings_check_pwned">Check for Compromised Passwords</string>
     <string name="settings_about_title">About</string>
+    <string name="settings_about_app_name" translatable="false">RenVault NSO</string>
+    <string name="settings_fork_credit">Fork maintained by</string>
     <string name="settings_last_sync">Last Synced</string>
     <string name="settings_synced_never">Never</string>
     <string name="settings_sign_out">Sign Out</string>

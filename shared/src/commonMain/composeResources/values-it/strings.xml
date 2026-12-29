@@ -134,6 +134,8 @@
     <string name="settings_lock_now">Blocca ora</string>
     <string name="settings_check_pwned">Verifica password compromesse</string>
     <string name="settings_about_title">Info</string>
+    <string name="settings_about_app_name" translatable="false">RenVault NSO</string>
+    <string name="settings_fork_credit">Fork mantenuto da</string>
     <string name="settings_last_sync">Ultima sincronizzazione</string>
     <string name="settings_synced_never">Mai</string>
     <string name="settings_sign_out">Esci</string>

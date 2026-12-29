@@ -521,6 +521,8 @@ import io.lauren.renvault.resources.settings_auto_lock_note
 import io.lauren.renvault.resources.settings_lock_now
 import io.lauren.renvault.resources.settings_check_pwned
 import io.lauren.renvault.resources.settings_about_title
+import io.lauren.renvault.resources.settings_about_app_name
+import io.lauren.renvault.resources.settings_fork_credit
 import io.lauren.renvault.resources.settings_last_sync
 import io.lauren.renvault.resources.settings_synced_never
 import io.lauren.renvault.resources.settings_sign_out
@@ -1395,7 +1397,9 @@ private class ResourceStrings(
     override val pwnedShow: String get() = text(Res.string.pwned_show)
     override val settingsPwnedNever: String get() = text(Res.string.settings_pwned_never)
     override val settingsAboutTitle: String get() = text(Res.string.settings_about_title)
+    override val settingsAboutAppName: String get() = text(Res.string.settings_about_app_name)
     override val settingsLastSync: String get() = text(Res.string.settings_last_sync)
+    override val settingsForkCredit: String get() = text(Res.string.settings_fork_credit)
     override val settingsMadeBy: String get() = text(Res.string.settings_made_by)
     override val settingsSourceCode: String get() = text(Res.string.settings_source_code)
     override val settingsAboutTagline: String get() = text(Res.string.settings_about_tagline)

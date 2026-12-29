@@ -193,7 +193,9 @@ interface RvStrings {
     val pwnedShow: String
     val settingsPwnedNever: String
     val settingsAboutTitle: String
+    val settingsAboutAppName: String
     val settingsLastSync: String
+    val settingsForkCredit: String
     val settingsMadeBy: String
     val settingsSourceCode: String
     val settingsAboutTagline: String
