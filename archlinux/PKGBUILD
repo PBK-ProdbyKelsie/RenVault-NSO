@@ -1,5 +1,5 @@
 pkgname=renvaultnso
-pkgver=1.0.0.beta26
+pkgver=1.0.0.beta28
 pkgrel=1
 pkgdesc='Password and passkey manager with WebDAV, FTP, and SMB sync'
 arch=('x86_64')
@@ -15,8 +15,8 @@ build() {
   ./gradlew --no-daemon :desktopApp:createDistributable \
     -Drenvault.main=VaultMainKt \
     -Prenvault.version="$pkgver" \
-    -Prenvault.version_code=1026 \
-    -Prenvault.package_version=1.0.26
+    -Prenvault.version_code=1028 \
+    -Prenvault.package_version=1.0.28
 }
 
 package() {

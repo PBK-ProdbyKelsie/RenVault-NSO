@@ -763,7 +763,11 @@ fun RvAuthFlow(
                     hint = strings.remoteSyncSetupHint,
                     body = {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(strings.remoteSyncProvider, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = strings.remoteSyncProvider,
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
                             listOf("webdav", "ftp", "smb").forEach { provider ->
                                 Row(
                                     modifier = Modifier.fillMaxWidth().clickable {
