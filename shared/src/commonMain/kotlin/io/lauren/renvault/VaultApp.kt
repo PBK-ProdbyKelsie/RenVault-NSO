@@ -201,7 +201,9 @@ fun RvVaultApp(
             }
         }
         devices = if (profile.local) {
-            runCatching { Vault.devices() }.getOrDefault(emptyList())
+            runCatching {
+                if (remoteSync.enabled) Vault.remoteSyncDevices() else Vault.devices()
+            }.getOrDefault(emptyList())
                 .map {
                     RvDevice(
                         id = it.id,
@@ -233,9 +235,9 @@ fun RvVaultApp(
     suspend fun loadAccount() {
         profile = runCatching { Vault.profile() }.getOrDefault(Profile())
         loadQuick()
-        loadDevices()
         settings = runCatching { Vault.settings() }.getOrDefault(Settings())
         remoteSync = runCatching { Vault.remoteSync() }.getOrDefault(RemoteSyncConfig())
+        loadDevices()
         choices = runCatching { Vault.autoLockChoices() }.getOrDefault(emptyList())
         pwnedAt = runCatching { Vault.pwnedInfo().checkedAt }.getOrDefault(0L)
         names = runCatching { Vault.names() }.getOrDefault(emptyList()).map { RvNameSwap(it.from, it.to) }
@@ -654,8 +656,19 @@ fun RvVaultApp(
                         },
                         recoverDevice = { index, passcode -> Vault.recoverBottle(index, passcode) },
                         finishSetup = { secret -> Vault.finishSetup(secret) },
-                        finishLocal = { secret, name, picture ->
-                            Vault.localSetup(secret, name, withContext(Dispatchers.Default) { RvLan.deviceName() }, picture)
+                        finishLocal = { secret, name, picture, remote, existing ->
+                            Vault.localSetup(
+                                secret,
+                                name,
+                                withContext(Dispatchers.Default) { RvLan.deviceName() },
+                                picture,
+                                remote,
+                                existing,
+                            )
+                            remote?.let {
+                                remoteSync = it
+                                Vault.syncRemoteNow()
+                            }
                             lanOpen = true
                         },
                         joinPairing = { text -> Vault.joinPairing(text) },
@@ -673,11 +686,6 @@ fun RvVaultApp(
                         anisette = anisette,
                         onAnisette = chooseAnisette,
                         backup = backupActions,
-                        saveRemoteSync = { next ->
-                            Vault.setRemoteSync(next)
-                            remoteSync = next
-                            runCatching { Vault.syncRemoteNow() }
-                        },
                         onDone = {
                             scope.launch {
                                 val open = runCatching { Vault.state().unlocked }.getOrDefault(false)
@@ -785,6 +793,11 @@ fun RvVaultApp(
                             Vault.setRemoteSync(next)
                             remoteSync = next
                             Vault.syncRemoteNow()
+                            loadDevices()
+                        },
+                        onRemoteSyncNow = {
+                            Vault.syncRemoteNow()
+                            loadDevices()
                         },
                         devices = if (profile.local) deviceActions else null,
                         backup = backupActions,

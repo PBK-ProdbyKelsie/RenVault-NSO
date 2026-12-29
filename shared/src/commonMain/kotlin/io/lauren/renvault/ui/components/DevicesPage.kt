@@ -119,6 +119,8 @@ internal fun DevicesPage(
     strings: RvStrings,
     dialog: Boolean,
     onBack: () -> Unit,
+    remoteSync: Boolean = false,
+    onRemoteSyncNow: suspend () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
@@ -146,7 +148,7 @@ internal fun DevicesPage(
             scope.launch {
                 syncing = true
                 val done = try {
-                    actions.syncNow()
+                    if (remoteSync) onRemoteSyncNow() else actions.syncNow()
                     true
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -166,7 +168,7 @@ internal fun DevicesPage(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             RvPageBar(
-                title = strings.devicesTitle,
+                title = if (remoteSync) strings.remoteSyncDevicesTitle else strings.devicesTitle,
                 scrolled = scrolled,
                 background = background,
                 navigationIcon = {
@@ -188,11 +190,11 @@ internal fun DevicesPage(
             ),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            item { RvPageTitle(strings.devicesTitle) }
+            item { RvPageTitle(if (remoteSync) strings.remoteSyncDevicesTitle else strings.devicesTitle) }
 
             item {
                 Text(
-                    text = strings.devicesIntro,
+                    text = if (remoteSync) strings.remoteSyncDevicesIntro else strings.devicesIntro,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 4.dp),
@@ -221,36 +223,53 @@ internal fun DevicesPage(
             }
 
             item {
-                RvSection(footer = strings.devicesFooter) {
-                    RvSegment(
-                        index = 0,
-                        count = 3,
-                        onClick = { hosting = true },
-                        leading = { SettingBadge(RvQrCodeIcon, accents.blue) },
-                    ) {
-                        Text(strings.devicesAdd)
-                    }
-                    RvSegment(
-                        index = 1,
-                        count = 3,
-                        onClick = { joining = true },
-                        leading = { SettingBadge(RvQrScanIcon, accents.teal) },
-                    ) {
-                        Text(strings.devicesJoin)
-                    }
-                    RvSegment(
-                        index = 2,
-                        count = 3,
-                        onClick = syncNow,
-                        leading = {
-                            if (syncing) {
-                                LoadingIndicator(modifier = Modifier.size(40.dp))
-                            } else {
-                                SettingBadge(RvSyncIcon, accents.orange)
-                            }
-                        },
-                    ) {
-                        Text(strings.devicesSyncNow)
+                RvSection(footer = if (remoteSync) strings.remoteSyncDevicesFooter else strings.devicesFooter) {
+                    if (remoteSync) {
+                        RvSegment(
+                            index = 0,
+                            count = 1,
+                            onClick = syncNow,
+                            leading = {
+                                if (syncing) {
+                                    LoadingIndicator(modifier = Modifier.size(40.dp))
+                                } else {
+                                    SettingBadge(RvSyncIcon, accents.orange)
+                                }
+                            },
+                        ) {
+                            Text(strings.devicesSyncNow)
+                        }
+                    } else {
+                        RvSegment(
+                            index = 0,
+                            count = 3,
+                            onClick = { hosting = true },
+                            leading = { SettingBadge(RvQrCodeIcon, accents.blue) },
+                        ) {
+                            Text(strings.devicesAdd)
+                        }
+                        RvSegment(
+                            index = 1,
+                            count = 3,
+                            onClick = { joining = true },
+                            leading = { SettingBadge(RvQrScanIcon, accents.teal) },
+                        ) {
+                            Text(strings.devicesJoin)
+                        }
+                        RvSegment(
+                            index = 2,
+                            count = 3,
+                            onClick = syncNow,
+                            leading = {
+                                if (syncing) {
+                                    LoadingIndicator(modifier = Modifier.size(40.dp))
+                                } else {
+                                    SettingBadge(RvSyncIcon, accents.orange)
+                                }
+                            },
+                        ) {
+                            Text(strings.devicesSyncNow)
+                        }
                     }
                 }
             }
@@ -271,6 +290,7 @@ internal fun DevicesPage(
             tone = accents.forIndex(devices.indexOfFirst { it.id == device.id }.coerceAtLeast(0)),
             status = statusOf(device, now, strings),
             strings = strings,
+            allowRemove = !remoteSync,
             onRemove = {
                 shown = null
                 removing = device
@@ -662,6 +682,7 @@ private fun DeviceSheet(
     tone: RvTone,
     status: String,
     strings: RvStrings,
+    allowRemove: Boolean,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -711,7 +732,7 @@ private fun DeviceSheet(
                     }
                 }
             }
-            if (!device.self) {
+            if (allowRemove && !device.self) {
                 FilledTonalButton(
                     onClick = onRemove,
                     shapes = ButtonDefaults.shapes(),

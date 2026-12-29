@@ -221,6 +221,8 @@ internal data class LocalSetupRequest(
     @SerialName("name") val name: String,
     @SerialName("device") val device: String,
     @ByteString @SerialName("photo") val photo: ByteArray,
+    @SerialName("remote") val remote: RemoteSyncConfig? = null,
+    @SerialName("existing") val existing: Boolean = false,
 ) {
     override fun equals(other: Any?) = this === other
     override fun hashCode() = photo.contentHashCode()

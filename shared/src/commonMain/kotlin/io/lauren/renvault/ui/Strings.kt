@@ -115,6 +115,18 @@ import io.lauren.renvault.resources.remote_sync_password_hint
 import io.lauren.renvault.resources.remote_sync_disabled
 import io.lauren.renvault.resources.remote_sync_save
 import io.lauren.renvault.resources.remote_sync_failed
+import io.lauren.renvault.resources.remote_database_title
+import io.lauren.renvault.resources.remote_database_intro
+import io.lauren.renvault.resources.remote_database_new
+import io.lauren.renvault.resources.remote_database_new_desc
+import io.lauren.renvault.resources.remote_database_existing
+import io.lauren.renvault.resources.remote_database_existing_desc
+import io.lauren.renvault.resources.remote_database_password_title
+import io.lauren.renvault.resources.remote_database_password_hint
+import io.lauren.renvault.resources.remote_sync_devices_title
+import io.lauren.renvault.resources.remote_sync_devices_intro
+import io.lauren.renvault.resources.remote_sync_devices_footer
+import io.lauren.renvault.resources.remote_sync_local_devices_disabled
 import io.lauren.renvault.resources.auth_local_action
 import io.lauren.renvault.resources.auth_local_title
 import io.lauren.renvault.resources.auth_local_hint
@@ -1143,6 +1155,18 @@ private val TextResources = listOf(
     Res.string.remote_sync_disabled,
     Res.string.remote_sync_save,
     Res.string.remote_sync_failed,
+    Res.string.remote_database_title,
+    Res.string.remote_database_intro,
+    Res.string.remote_database_new,
+    Res.string.remote_database_new_desc,
+    Res.string.remote_database_existing,
+    Res.string.remote_database_existing_desc,
+    Res.string.remote_database_password_title,
+    Res.string.remote_database_password_hint,
+    Res.string.remote_sync_devices_title,
+    Res.string.remote_sync_devices_intro,
+    Res.string.remote_sync_devices_footer,
+    Res.string.remote_sync_local_devices_disabled,
     Res.string.photo_filter,
     Res.string.tray_open,
     Res.string.tray_quit,
@@ -1673,6 +1697,18 @@ private class ResourceStrings(
     override val remoteSyncDisabled: String get() = text(Res.string.remote_sync_disabled)
     override val remoteSyncSave: String get() = text(Res.string.remote_sync_save)
     override val remoteSyncFailed: String get() = text(Res.string.remote_sync_failed)
+    override val remoteDatabaseTitle: String get() = text(Res.string.remote_database_title)
+    override val remoteDatabaseIntro: String get() = text(Res.string.remote_database_intro)
+    override val remoteDatabaseNew: String get() = text(Res.string.remote_database_new)
+    override val remoteDatabaseNewDesc: String get() = text(Res.string.remote_database_new_desc)
+    override val remoteDatabaseExisting: String get() = text(Res.string.remote_database_existing)
+    override val remoteDatabaseExistingDesc: String get() = text(Res.string.remote_database_existing_desc)
+    override val remoteDatabasePasswordTitle: String get() = text(Res.string.remote_database_password_title)
+    override val remoteDatabasePasswordHint: String get() = text(Res.string.remote_database_password_hint)
+    override val remoteSyncDevicesTitle: String get() = text(Res.string.remote_sync_devices_title)
+    override val remoteSyncDevicesIntro: String get() = text(Res.string.remote_sync_devices_intro)
+    override val remoteSyncDevicesFooter: String get() = text(Res.string.remote_sync_devices_footer)
+    override val remoteSyncLocalDevicesDisabled: String get() = text(Res.string.remote_sync_local_devices_disabled)
     override val authLocalAction: String get() = text(Res.string.auth_local_action)
     override val authLocalTitle: String get() = text(Res.string.auth_local_title)
     override val authLocalHint: String get() = text(Res.string.auth_local_hint)

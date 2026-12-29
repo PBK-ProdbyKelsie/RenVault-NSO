@@ -82,17 +82,23 @@ func (v *Vault) startNetLocked() {
 	if v.net != nil || v.sh == nil || v.sh.identity == nil {
 		return
 	}
-	ln, err := net.Listen("tcp", ":"+strconv.Itoa(listenPort))
-	if err != nil {
-		ln, err = net.Listen("tcp", ":0")
-	}
-	if err != nil {
-		log.Printf("vault: peer listener: %v", err)
-		return
+	var ln net.Listener
+	if v.p == nil || !v.p.RemoteSync.Enabled {
+		var err error
+		ln, err = net.Listen("tcp", ":"+strconv.Itoa(listenPort))
+		if err != nil {
+			ln, err = net.Listen("tcp", ":0")
+		}
+		if err != nil {
+			log.Printf("vault: peer listener: %v", err)
+			return
+		}
 	}
 	n := &peerNet{ln: ln, wake: make(chan struct{}, 1), stop: make(chan struct{})}
 	v.net = n
-	go n.accept(v)
+	if ln != nil {
+		go n.accept(v)
+	}
 	go n.run(v)
 }
 
@@ -101,7 +107,9 @@ func (v *Vault) stopNetLocked() {
 		return
 	}
 	close(v.net.stop)
-	_ = v.net.ln.Close()
+	if v.net.ln != nil {
+		_ = v.net.ln.Close()
+	}
 	v.net = nil
 }
 
@@ -137,7 +145,7 @@ func (n *peerNet) run(v *Vault) {
 }
 
 func (n *peerNet) port() int {
-	if n == nil {
+	if n == nil || n.ln == nil {
 		return 0
 	}
 	return n.ln.Addr().(*net.TCPAddr).Port
@@ -502,9 +510,15 @@ func (v *Vault) syncPeers() error {
 			}
 		}
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
-	defer cancel()
-	return v.syncRemote(ctx)
+	v.mu.Lock()
+	remoteEnabled := v.p != nil && v.p.RemoteSync.Enabled
+	v.mu.Unlock()
+	if remoteEnabled {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		defer cancel()
+		return v.syncRemote(ctx)
+	}
+	return nil
 }
 
 var (

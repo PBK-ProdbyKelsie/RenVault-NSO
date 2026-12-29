@@ -92,7 +92,11 @@ func (v *Vault) attachLocked() {
 		v.sh.identity = slices.Clone(v.p.Local.Identity)
 	}
 	v.rebuildShareLocked()
-	v.startNetLocked()
+	if v.p.RemoteSync.Enabled {
+		v.stopNetLocked()
+	} else {
+		v.startNetLocked()
+	}
 }
 
 func (v *Vault) Configured() bool {

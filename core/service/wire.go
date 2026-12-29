@@ -272,10 +272,12 @@ type profileResponse struct {
 }
 
 type localSetupRequest struct {
-	Secret string `cbor:"secret"`
-	Name   string `cbor:"name"`
-	Device string `cbor:"device"`
-	Photo  []byte `cbor:"photo"`
+	Secret   string                  `cbor:"secret"`
+	Name     string                  `cbor:"name"`
+	Device   string                  `cbor:"device"`
+	Photo    []byte                  `cbor:"photo"`
+	Remote   *vault.RemoteSyncConfig `cbor:"remote,omitempty"`
+	Existing bool                    `cbor:"existing,omitempty"`
 }
 
 type profileRequest struct {

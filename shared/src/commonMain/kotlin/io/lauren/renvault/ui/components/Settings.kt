@@ -145,7 +145,7 @@ data class RvSettingsState(
     val remoteSync: RemoteSyncConfig = RemoteSyncConfig(),
 )
 
-private enum class SettingsPage { Root, Language, Icons, Names, Devices, RemoteSync, About, Updates, Export, Import }
+private enum class SettingsPage { Root, Language, Icons, Names, Devices, RemoteSync, RemoteDevices, About, Updates, Export, Import }
 
 @Composable
 fun RvSettingsScreen(
@@ -165,6 +165,7 @@ fun RvSettingsScreen(
     onShowPwned: () -> Unit = {},
     onNames: suspend (List<RvNameSwap>) -> Unit = {},
     onRemoteSync: suspend (RemoteSyncConfig) -> Unit = {},
+    onRemoteSyncNow: suspend () -> Unit = {},
     onOpenItem: (String) -> Unit = {},
     onNameNotice: (Boolean) -> Unit = {},
     devices: RvDeviceActions? = null,
@@ -210,6 +211,17 @@ fun RvSettingsScreen(
                     onBack = { page = SettingsPage.Root },
                 )
             }
+            SettingsPage.RemoteDevices -> devices?.let { actions ->
+                DevicesPage(
+                    devices = state.devices,
+                    actions = actions,
+                    strings = strings,
+                    dialog = dialog,
+                    onBack = { page = SettingsPage.Root },
+                    remoteSync = true,
+                    onRemoteSyncNow = onRemoteSyncNow,
+                )
+            }
             SettingsPage.RemoteSync -> RemoteSyncPage(
                 config = state.remoteSync,
                 strings = strings,
@@ -246,6 +258,7 @@ fun RvSettingsScreen(
                 onNames = { page = SettingsPage.Names },
                 onDevices = { page = SettingsPage.Devices },
                 onRemoteSync = { page = SettingsPage.RemoteSync },
+                onRemoteDevices = { page = SettingsPage.RemoteDevices },
                 onExport = { page = SettingsPage.Export },
                 onImport = { page = SettingsPage.Import },
                 devices = devices,
@@ -294,6 +307,7 @@ private fun RemoteSyncPage(
     onSave: suspend (RemoteSyncConfig) -> Unit,
 ) {
     var draft by remember(config) { mutableStateOf(config) }
+    val editable = !config.enabled
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var invalid by remember { mutableStateOf(false) }
@@ -324,9 +338,16 @@ private fun RemoteSyncPage(
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            if (!editable) {
+                Text(
+                    strings.remoteSyncDevicesIntro,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             listOf("webdav", "ftp", "smb").forEach { provider ->
                 Row(
-                    modifier = Modifier.fillMaxWidth().clickable {
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = editable) {
                         draft = draft.copy(provider = provider)
                         invalid = false
                     },
@@ -334,6 +355,7 @@ private fun RemoteSyncPage(
                 ) {
                     RadioButton(
                         selected = draft.provider == provider,
+                        enabled = editable,
                         onClick = {
                             draft = draft.copy(provider = provider)
                             invalid = false
@@ -348,6 +370,7 @@ private fun RemoteSyncPage(
             }
             RvTextField(
                 value = draft.server,
+                enabled = editable,
                 onValueChange = {
                     draft = draft.copy(server = it)
                     invalid = false
@@ -361,6 +384,7 @@ private fun RemoteSyncPage(
             )
             RvTextField(
                 value = draft.path,
+                enabled = editable,
                 onValueChange = {
                     draft = draft.copy(path = it)
                     invalid = false
@@ -374,6 +398,7 @@ private fun RemoteSyncPage(
             )
             RvTextField(
                 value = draft.username,
+                enabled = editable,
                 onValueChange = {
                     draft = draft.copy(username = it)
                     invalid = false
@@ -383,6 +408,7 @@ private fun RemoteSyncPage(
             )
             RvTextField(
                 value = draft.password,
+                enabled = editable,
                 onValueChange = {
                     draft = draft.copy(password = it)
                     invalid = false
@@ -397,6 +423,7 @@ private fun RemoteSyncPage(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(
                     checked = draft.enabled,
+                    enabled = true,
                     onCheckedChange = {
                         draft = draft.copy(enabled = it)
                         invalid = false
@@ -410,7 +437,7 @@ private fun RemoteSyncPage(
             }
             if (failed) Text(strings.remoteSyncFailed, color = MaterialTheme.colorScheme.error)
             OutlinedButton(
-                enabled = !busy,
+                enabled = (editable || (config.enabled && !draft.enabled)) && !busy,
                 onClick = {
                     invalid = draft.enabled && !validRemoteSyncSetup(draft)
                     if (invalid) return@OutlinedButton
@@ -451,6 +478,7 @@ private fun RootPage(
     onNames: () -> Unit,
     onDevices: () -> Unit,
     onRemoteSync: () -> Unit,
+    onRemoteDevices: () -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
     devices: RvDeviceActions?,
@@ -602,12 +630,17 @@ private fun RootPage(
                     RvSection(title = strings.settingsSyncTitle) {
                         RvSegment(
                             index = 0,
-                            count = 2,
+                            count = 3,
                             onClick = onDevices,
+                            enabled = !state.remoteSync.enabled,
                             leading = { SettingBadge(RvDevicesIcon, accents.blue) },
                             supporting = {
                                 Text(
-                                    text = strings.devicesCount(state.devices.size) + " · " + (lastPeer ?: strings.devicesNever),
+                                    text = if (state.remoteSync.enabled) {
+                                        strings.remoteSyncLocalDevicesDisabled
+                                    } else {
+                                        strings.devicesCount(state.devices.size) + " · " + (lastPeer ?: strings.devicesNever)
+                                    },
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             },
@@ -616,7 +649,7 @@ private fun RootPage(
                         }
                         RvSegment(
                             index = 1,
-                            count = 2,
+                            count = 3,
                             onClick = onRemoteSync,
                             leading = { SettingBadge(RvSyncIcon, accents.teal) },
                             supporting = {
@@ -631,6 +664,25 @@ private fun RootPage(
                             },
                         ) {
                             Text(strings.remoteSyncTitle, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                        RvSegment(
+                            index = 2,
+                            count = 3,
+                            onClick = onRemoteDevices,
+                            enabled = state.remoteSync.enabled,
+                            leading = { SettingBadge(RvDevicesIcon, accents.teal) },
+                            supporting = {
+                                Text(
+                                    text = if (state.remoteSync.enabled) {
+                                        state.remoteSync.provider.uppercase() + " · " + state.remoteSync.server
+                                    } else {
+                                        strings.remoteSyncDisabled
+                                    },
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                        ) {
+                            Text(strings.remoteSyncDevicesTitle, color = MaterialTheme.colorScheme.onSurface)
                         }
                     }
                 }

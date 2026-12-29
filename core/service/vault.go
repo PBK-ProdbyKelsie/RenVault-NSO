@@ -106,6 +106,22 @@ func installVault() {
 		return active.SyncRemote(ctx)
 	})
 
+	query(bridge.OpRemoteSyncDevices, func(context.Context) ([]deviceEntry, error) {
+		active, err := unlocked()
+		if err != nil {
+			return nil, err
+		}
+		devices, err := active.RemoteSyncDevices()
+		if err != nil {
+			return nil, err
+		}
+		out := make([]deviceEntry, 0, len(devices))
+		for _, device := range devices {
+			out = append(out, deviceEntry{ID: device.ID, Name: device.Name, Self: device.Self, SyncedAt: millis(device.SyncedAt), Online: device.Online})
+		}
+		return out, nil
+	})
+
 	command(bridge.OpVaultSetSort, func(_ context.Context, request sortRequest) error {
 		active, err := opened()
 		if err != nil {

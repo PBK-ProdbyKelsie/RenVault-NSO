@@ -2,11 +2,14 @@ package vault
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"sort"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -75,5 +78,143 @@ func TestWebDAVRemoteSyncRequests(t *testing.T) {
 	}
 	if !reflect.DeepEqual(requests, want) {
 		t.Fatalf("unexpected WebDAV request sequence: got %v, want %v", requests, want)
+	}
+}
+
+func TestRemoteDatabaseJoinAndSharedWrites(t *testing.T) {
+	var mu sync.Mutex
+	files := map[string][]byte{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		key := strings.TrimSuffix(r.URL.Path, "/")
+		switch r.Method {
+		case "MKCOL":
+			w.WriteHeader(http.StatusCreated)
+		case http.MethodPut:
+			data, err := io.ReadAll(r.Body)
+			if err != nil {
+				t.Error(err)
+				return
+			}
+			files[key] = data
+			w.WriteHeader(http.StatusCreated)
+		case "PROPFIND":
+			prefix := key + "/"
+			children := make([]string, 0)
+			for name := range files {
+				if strings.HasPrefix(name, prefix) && !strings.Contains(strings.TrimPrefix(name, prefix), "/") {
+					children = append(children, name)
+				}
+			}
+			sort.Strings(children)
+			w.WriteHeader(http.StatusMultiStatus)
+			io.WriteString(w, `<?xml version="1.0"?><d:multistatus xmlns:d="DAV:">`)
+			io.WriteString(w, `<d:response><d:href>`+key+`/</d:href><d:propstat><d:prop><d:resourcetype><d:collection/></d:resourcetype></d:prop></d:propstat></d:response>`)
+			for _, child := range children {
+				io.WriteString(w, `<d:response><d:href>`+child+`</d:href><d:propstat><d:prop><d:resourcetype/></d:prop></d:propstat></d:response>`)
+			}
+			io.WriteString(w, `</d:multistatus>`)
+		case http.MethodGet:
+			data, ok := files[key]
+			if !ok {
+				http.NotFound(w, r)
+				return
+			}
+			_, _ = w.Write(data)
+		default:
+			http.Error(w, fmt.Sprintf("unexpected method %s", r.Method), http.StatusMethodNotAllowed)
+		}
+	}))
+	defer server.Close()
+
+	config := RemoteSyncConfig{Enabled: true, Provider: "webdav", Server: server.URL + "/dav", Path: "shared"}
+	first := New(t.TempDir())
+	defer first.Lock()
+	if err := first.FinishLocalSetup("shared-master-password", "First", "First device", nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.SetRemoteSync(config); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.SyncRemote(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+
+	second := New(t.TempDir())
+	defer second.Lock()
+	if err := second.JoinRemoteDatabase("shared-master-password", "Second", "Second device", nil, config); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.SetProfile("Updated first", nil, false); err != nil {
+		t.Fatalf("remote sync should allow profile edits: %v", err)
+	}
+	if err := first.AddPassword("First device entry", "first.example.test", "bob", "first-secret", "written by first device"); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.SyncRemote(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.AddPassword("Shared entry", "example.test", "alice", "shared-secret", "written by second device"); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.SyncRemote(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.SyncRemote(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	entries := first.ListWeb()
+	if len(entries) != 2 {
+		t.Fatalf("first device did not receive shared entry: %#v", entries)
+	}
+	var sharedEntry *WebMeta
+	for i := range entries {
+		if entries[i].Title == "Shared entry" {
+			sharedEntry = &entries[i]
+		}
+	}
+	if sharedEntry == nil {
+		t.Fatalf("first device did not receive the second device entry: %#v", entries)
+	}
+	password, err := first.GetPassword(sharedEntry.ID)
+	if err != nil || password != "shared-secret" {
+		t.Fatalf("first device read shared password %q, err %v", password, err)
+	}
+	secondEntries := second.ListWeb()
+	var firstEntry WebMeta
+	for _, entry := range secondEntries {
+		if entry.Title == "First device entry" {
+			firstEntry = entry
+		}
+	}
+	if firstEntry.ID == "" {
+		t.Fatal("second device did not receive the first device entry")
+	}
+	password, err = second.GetPassword(firstEntry.ID)
+	if err != nil || password != "first-secret" {
+		t.Fatalf("second device read shared password %q, err %v", password, err)
+	}
+	devices, err := first.RemoteSyncDevices()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(devices) != 2 {
+		t.Fatalf("expected both shared database devices, got %#v", devices)
+	}
+	var otherID string
+	for _, device := range devices {
+		if device.ID == "" || device.Name == "" {
+			t.Fatalf("incomplete shared device information: %#v", devices)
+		}
+		if !device.Self {
+			otherID = device.ID
+		}
+	}
+	if otherID == "" {
+		t.Fatal("remote device was not listed")
+	}
+	if err := first.RemoveDevice(otherID); err == nil {
+		t.Fatal("remote database device removal unexpectedly succeeded")
 	}
 }

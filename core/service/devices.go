@@ -7,12 +7,24 @@ import (
 )
 
 func installDevices() {
-	command(bridge.OpVaultLocalSetup, func(_ context.Context, request localSetupRequest) error {
+	command(bridge.OpVaultLocalSetup, func(ctx context.Context, request localSetupRequest) error {
 		active, err := opened()
 		if err != nil {
 			return err
 		}
-		return active.FinishLocalSetup(request.Secret, request.Name, request.Device, request.Photo)
+		if request.Remote != nil && request.Existing {
+			return active.JoinRemoteDatabase(request.Secret, request.Name, request.Device, request.Photo, *request.Remote)
+		}
+		if err := active.FinishLocalSetup(request.Secret, request.Name, request.Device, request.Photo); err != nil {
+			return err
+		}
+		if request.Remote == nil {
+			return nil
+		}
+		if err := active.SetRemoteSync(*request.Remote); err != nil {
+			return err
+		}
+		return active.SyncRemote(ctx)
 	})
 
 	command(bridge.OpVaultSetProfile, func(_ context.Context, request profileRequest) error {

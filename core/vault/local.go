@@ -2,6 +2,7 @@ package vault
 
 import (
 	"cmp"
+	"context"
 	"crypto/ecdh"
 	"crypto/rand"
 	"errors"
@@ -467,6 +468,26 @@ func (v *Vault) localNamesLocked(names []NameSwap) error {
 }
 
 func (v *Vault) FinishLocalSetup(masterPassword, name, deviceName string, photo []byte) error {
+	return v.finishLocalSetup(masterPassword, name, deviceName, photo, nil, nil, nil)
+}
+
+func (v *Vault) JoinRemoteDatabase(masterPassword, name, deviceName string, photo []byte, config RemoteSyncConfig) error {
+	config.Enabled = true
+	config, err := config.sanitized()
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	shared, shares, err := openRemoteDatabase(ctx, config, masterPassword)
+	if err != nil {
+		return err
+	}
+	defer zero(shared)
+	return v.finishLocalSetup(masterPassword, name, deviceName, photo, shared, &config, shares)
+}
+
+func (v *Vault) finishLocalSetup(masterPassword, name, deviceName string, photo []byte, sharedKey []byte, remoteConfig *RemoteSyncConfig, remoteShares []shareFile) error {
 	kind, err := photoType(photo)
 	if err != nil {
 		return err
@@ -479,10 +500,14 @@ func (v *Vault) FinishLocalSetup(masterPassword, name, deviceName string, photo 
 	if err != nil {
 		return err
 	}
-	shared, err := genKey()
-	if err != nil {
-		return err
+	shared := slices.Clone(sharedKey)
+	if shared == nil {
+		shared, err = genKey()
+		if err != nil {
+			return err
+		}
 	}
+	defer zero(shared)
 	sh := &share{shareFile: shareFile{Version: shareVersion, Node: newLocalID()}, identity: identity.Bytes()}
 	secret, sealer, err := deviceSecret(v.base, "", true)
 	if err != nil {
@@ -499,15 +524,21 @@ func (v *Vault) FinishLocalSetup(masterPassword, name, deviceName string, photo 
 	if err := sh.putDevice(shared, self, deviceName); err != nil {
 		return err
 	}
-	if name != "" || len(photo) > 0 {
+	if remoteShares == nil && (name != "" || len(photo) > 0) {
 		if sh.Profile, err = sh.putBlob(shared, "profile", profileState{Name: name, Photo: photo, PhotoType: kind}); err != nil {
 			return err
 		}
 	}
+	for _, remote := range remoteShares {
+		sh.merge(delta{Records: remote.Records, Devices: remote.Devices, Profile: &remote.Profile, Names: &remote.Names})
+	}
 	if err := saveShare(v.base, sh); err != nil {
 		return err
 	}
-	p := &payload{Local: &localKeys{Key: shared, Identity: slices.Clone(sh.identity)}}
+	p := &payload{Local: &localKeys{Key: slices.Clone(shared), Identity: slices.Clone(sh.identity)}}
+	if remoteConfig != nil {
+		p.RemoteSync = *remoteConfig
+	}
 	v.mu.Lock()
 	v.sh = sh
 	v.mu.Unlock()
@@ -607,6 +638,9 @@ func (v *Vault) RemoveDevice(id string) error {
 	return v.mutate(func(*payload) error {
 		if v.sh == nil {
 			return errLocalOnly
+		}
+		if v.p.RemoteSync.Enabled {
+			return errors.New("vault: remote database devices cannot be removed here")
 		}
 		i := v.sh.device(id)
 		if i < 0 || id == v.sh.Node {

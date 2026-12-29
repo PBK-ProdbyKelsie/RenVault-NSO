@@ -420,6 +420,18 @@ interface RvStrings {
     val remoteSyncDisabled: String
     val remoteSyncSave: String
     val remoteSyncFailed: String
+    val remoteDatabaseTitle: String
+    val remoteDatabaseIntro: String
+    val remoteDatabaseNew: String
+    val remoteDatabaseNewDesc: String
+    val remoteDatabaseExisting: String
+    val remoteDatabaseExistingDesc: String
+    val remoteDatabasePasswordTitle: String
+    val remoteDatabasePasswordHint: String
+    val remoteSyncDevicesTitle: String
+    val remoteSyncDevicesIntro: String
+    val remoteSyncDevicesFooter: String
+    val remoteSyncLocalDevicesDisabled: String
     val authLocalAction: String
     val authLocalTitle: String
     val authLocalHint: String

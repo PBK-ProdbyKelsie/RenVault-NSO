@@ -37,6 +37,7 @@ internal object Op {
     const val REMOTE_SYNC_GET = 0x1022
     const val REMOTE_SYNC_SET = 0x1023
     const val REMOTE_SYNC_NOW = 0x1024
+    const val REMOTE_SYNC_DEVICES = 0x1025
 
     const val DEVICES = 0x1201
     const val DEVICE_REMOVE = 0x1202

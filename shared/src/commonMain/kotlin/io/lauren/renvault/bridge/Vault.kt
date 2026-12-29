@@ -105,6 +105,8 @@ object Vault {
 
     suspend fun syncRemoteNow() = send(Op.REMOTE_SYNC_NOW)
 
+    suspend fun remoteSyncDevices(): List<Device> = receive(Op.REMOTE_SYNC_DEVICES)
+
     suspend fun setSort(field: String, ascending: Boolean) =
         send(Op.VAULT_SET_SORT, SortRequest(field, ascending))
 
@@ -114,8 +116,14 @@ object Vault {
 
     suspend fun setNames(names: List<NameSwap>) = send(Op.VAULT_SET_NAMES, NamesPayload(names))
 
-    suspend fun localSetup(password: String, name: String, device: String, photo: ByteArray?) =
-        send(Op.VAULT_LOCAL_SETUP, LocalSetupRequest(password, name, device, photo ?: ByteArray(0)))
+    suspend fun localSetup(
+        password: String,
+        name: String,
+        device: String,
+        photo: ByteArray?,
+        remote: RemoteSyncConfig? = null,
+        existing: Boolean = false,
+    ) = send(Op.VAULT_LOCAL_SETUP, LocalSetupRequest(password, name, device, photo ?: ByteArray(0), remote, existing))
 
     suspend fun setProfile(name: String, photo: ByteArray?, setPhoto: Boolean) =
         send(Op.VAULT_SET_PROFILE, ProfileRequest(name, photo ?: ByteArray(0), setPhoto))

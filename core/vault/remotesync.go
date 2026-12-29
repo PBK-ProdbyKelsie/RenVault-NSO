@@ -2,6 +2,7 @@ package vault
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"crypto/tls"
@@ -14,6 +15,7 @@ import (
 	"net/url"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -34,7 +36,14 @@ const (
 	maxRemoteFileBytes = 16 << 20
 	maxRemoteDataBytes = 64 << 20
 	maxRemoteFiles     = 128
+	remoteDatabaseFile = "database.cbor"
 )
+
+type remoteDatabaseManifest struct {
+	Version   int    `cbor:"version"`
+	ID        string `cbor:"id"`
+	Bootstrap []byte `cbor:"bootstrap"`
+}
 
 func (c RemoteSyncConfig) sanitized() (RemoteSyncConfig, error) {
 	c.Provider = strings.ToLower(strings.TrimSpace(c.Provider))
@@ -104,10 +113,94 @@ func (v *Vault) SetRemoteSync(config RemoteSyncConfig) error {
 			return err
 		}
 	}
-	return v.mutate(func(p *payload) error {
+	err := v.mutate(func(p *payload) error {
+		if config.Enabled && (v.sh == nil || p.Local == nil) {
+			return errLocalOnly
+		}
+		if config.Enabled && p.RemoteSync.Enabled && config != p.RemoteSync {
+			return errors.New("vault: an active remote database cannot be changed here")
+		}
 		p.RemoteSync = config
 		return nil
 	})
+	if err != nil {
+		return err
+	}
+	v.mu.Lock()
+	if config.Enabled {
+		v.stopNetLocked()
+	} else {
+		v.startNetLocked()
+	}
+	v.mu.Unlock()
+	return nil
+}
+
+func (v *Vault) RemoteSyncDevices() ([]DeviceInfo, error) {
+	v.mu.Lock()
+	if v.sh == nil || v.p == nil || v.p.Local == nil || !v.p.RemoteSync.Enabled {
+		v.mu.Unlock()
+		return nil, errors.New("vault: remote database sync is not enabled")
+	}
+	config := v.p.RemoteSync
+	key := bytes.Clone(v.p.Local.Key)
+	localID := v.sh.Node
+	localShare, err := cborEnc.Marshal(v.sh.shareFile)
+	v.mu.Unlock()
+	if err != nil {
+		zero(key)
+		return nil, err
+	}
+	defer zero(key)
+	config, err = config.sanitized()
+	if err != nil {
+		return nil, err
+	}
+	files, err := remoteFiles(context.Background(), config, remoteDatabaseID(key))
+	if err != nil {
+		return nil, err
+	}
+	merged := &share{shareFile: shareFile{Version: shareVersion, Node: localID}}
+	if err := cborDec.Unmarshal(localShare, &merged.shareFile); err != nil {
+		return nil, err
+	}
+	for name, data := range files {
+		if !strings.HasSuffix(name, ".cbor") || name == localID+".cbor" {
+			continue
+		}
+		var remote shareFile
+		if err := cborDec.Unmarshal(data, &remote); err == nil && remote.Version == shareVersion && name == remote.Node+".cbor" {
+			merged.merge(delta{Devices: remote.Devices})
+			if merged.Peers == nil {
+				merged.Peers = map[string]peerState{}
+			}
+			state := merged.Peers[remote.Node]
+			state.SyncedAt = time.Now().UTC()
+			merged.Peers[remote.Node] = state
+		}
+	}
+	var out []DeviceInfo
+	for _, device := range merged.Devices {
+		if device.Removed {
+			continue
+		}
+		out = append(out, DeviceInfo{
+			ID:       device.ID,
+			Name:     cmp.Or(merged.deviceName(key, device), "Device"),
+			Self:     device.ID == localID,
+			SyncedAt: merged.Peers[device.ID].SyncedAt,
+		})
+	}
+	slices.SortStableFunc(out, func(a, b DeviceInfo) int {
+		if a.Self != b.Self {
+			if a.Self {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
+	})
+	return out, nil
 }
 
 func (v *Vault) syncRemote(ctx context.Context) error {
@@ -122,10 +215,15 @@ func (v *Vault) syncRemote(ctx context.Context) error {
 	key := bytes.Clone(v.p.Local.Key)
 	localID := v.sh.Node
 	localBytes, err := cborEnc.Marshal(v.sh.shareFile)
+	bootstrap, bootstrapErr := cborEnc.Marshal(v.vf)
 	v.mu.Unlock()
 	if err != nil {
 		zero(key)
 		return err
+	}
+	if bootstrapErr != nil {
+		zero(key)
+		return bootstrapErr
 	}
 	if !config.Enabled {
 		zero(key)
@@ -136,13 +234,31 @@ func (v *Vault) syncRemote(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	group := fmt.Sprintf("%x", sha256.Sum256(key))[:24]
+	group := remoteDatabaseID(key)
 	dir := group
+	root, err := remoteFiles(ctx, config, "")
+	if err != nil {
+		return err
+	}
+	if data, ok := root[remoteDatabaseFile]; ok {
+		var manifest remoteDatabaseManifest
+		if err := cborDec.Unmarshal(data, &manifest); err != nil || manifest.Version != 1 || manifest.ID != group || len(manifest.Bootstrap) == 0 {
+			return errors.New("vault: remote folder belongs to a different or invalid database")
+		}
+	} else {
+		data, err := cborEnc.Marshal(remoteDatabaseManifest{Version: 1, ID: group, Bootstrap: bootstrap})
+		if err != nil {
+			return err
+		}
+		if err := remoteWrite(ctx, config, "", remoteDatabaseFile, data); err != nil {
+			return err
+		}
+	}
 	files, err := remoteFiles(ctx, config, dir)
 	if err != nil {
 		return err
 	}
-	changed := false
+	remoteChanged := false
 	for name, data := range files {
 		if !strings.HasSuffix(name, ".cbor") || name == localID+".cbor" {
 			continue
@@ -151,26 +267,53 @@ func (v *Vault) syncRemote(ctx context.Context) error {
 		if err := cborDec.Unmarshal(data, &remote); err != nil || remote.Version != shareVersion || remote.Node == "" || name != remote.Node+".cbor" {
 			continue
 		}
-		if err := v.mergeRemoteShare(remote); err != nil {
-			return err
-		}
-		changed = true
-	}
-	if changed {
 		v.mu.Lock()
 		if v.sh == nil || v.sh.Node != localID {
 			v.mu.Unlock()
 			return errNoShare
 		}
+		res := v.sh.merge(delta{Records: remote.Records, Devices: remote.Devices, Profile: &remote.Profile, Names: &remote.Names})
+		if v.sh.Peers == nil {
+			v.sh.Peers = map[string]peerState{}
+		}
+		peer := v.sh.Peers[remote.Node]
+		peer.SyncedAt = time.Now().UTC()
+		v.sh.Peers[remote.Node] = peer
+		if res.changed {
+			v.rebuildShareLocked()
+		}
+		mergeErr := saveShare(v.base, v.sh)
 		localBytes, err = cborEnc.Marshal(v.sh.shareFile)
+		onSync, onProfile := v.onSync, v.onProfile
 		v.mu.Unlock()
+		if mergeErr != nil {
+			return mergeErr
+		}
 		if err != nil {
 			return err
 		}
+		if res.changed {
+			remoteChanged = true
+			if onSync != nil {
+				onSync()
+			}
+			if res.profile && onProfile != nil {
+				onProfile()
+			}
+		}
 	}
 	filename := localID + ".cbor"
-	if previous, ok := files[filename]; !ok || !bytes.Equal(previous, localBytes) {
+	if previous, ok := files[filename]; !ok || remoteChanged || !bytes.Equal(previous, localBytes) {
 		if err := remoteWrite(ctx, config, dir, filename, localBytes); err != nil {
+			return err
+		}
+	}
+	manifestBytes, err := cborEnc.Marshal(remoteDatabaseManifest{Version: 1, ID: group, Bootstrap: bootstrap})
+	if err != nil {
+		return err
+	}
+	if previous, ok := root[remoteDatabaseFile]; !ok || !bytes.Equal(previous, manifestBytes) {
+		if err := remoteWrite(ctx, config, "", remoteDatabaseFile, manifestBytes); err != nil {
 			return err
 		}
 	}
@@ -179,6 +322,64 @@ func (v *Vault) syncRemote(ctx context.Context) error {
 
 func (v *Vault) SyncRemote(ctx context.Context) error {
 	return v.syncRemote(ctx)
+}
+
+func remoteDatabaseID(key []byte) string {
+	return fmt.Sprintf("%x", sha256.Sum256(key))[:24]
+}
+
+func openRemoteDatabase(ctx context.Context, config RemoteSyncConfig, masterPassword string) ([]byte, []shareFile, error) {
+	config, err := config.sanitized()
+	if err != nil {
+		return nil, nil, err
+	}
+	root, err := remoteFiles(ctx, config, "")
+	if err != nil {
+		return nil, nil, err
+	}
+	data, ok := root[remoteDatabaseFile]
+	if !ok {
+		return nil, nil, errors.New("vault: no database was found in the selected remote folder")
+	}
+	var manifest remoteDatabaseManifest
+	if err := cborDec.Unmarshal(data, &manifest); err != nil || manifest.Version != 1 || len(manifest.Bootstrap) == 0 {
+		return nil, nil, errors.New("vault: the remote database file is invalid")
+	}
+	var remote vaultFile
+	if err := cborDec.Unmarshal(manifest.Bootstrap, &remote); err != nil {
+		return nil, nil, errors.New("vault: the remote database file is invalid")
+	}
+	password := []byte(masterPassword)
+	key, payload, err := remote.unlockWithPassword(password)
+	zero(password)
+	if err != nil {
+		return nil, nil, errors.New("vault: could not open the remote database with that master password")
+	}
+	if payload.Local == nil || len(payload.Local.Key) != 32 || remoteDatabaseID(payload.Local.Key) != manifest.ID {
+		zero(key)
+		zeroPayloadSecrets(&payload)
+		return nil, nil, errors.New("vault: the remote database key is invalid")
+	}
+	shared := bytes.Clone(payload.Local.Key)
+	zeroPayloadSecrets(&payload)
+	zero(key)
+	files, err := remoteFiles(ctx, config, manifest.ID)
+	if err != nil {
+		zero(shared)
+		return nil, nil, err
+	}
+	shares := make([]shareFile, 0, len(files))
+	for name, data := range files {
+		if !strings.HasSuffix(name, ".cbor") {
+			continue
+		}
+		var remoteShare shareFile
+		if err := cborDec.Unmarshal(data, &remoteShare); err != nil || remoteShare.Version != shareVersion || remoteShare.Node == "" || name != remoteShare.Node+".cbor" {
+			continue
+		}
+		shares = append(shares, remoteShare)
+	}
+	return shared, shares, nil
 }
 
 func (v *Vault) mergeRemoteShare(remote shareFile) error {

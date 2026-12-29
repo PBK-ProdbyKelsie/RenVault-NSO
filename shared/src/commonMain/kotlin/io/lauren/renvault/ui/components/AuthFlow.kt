@@ -96,7 +96,7 @@ private val Veil = 220.milliseconds
 private val BodyMax = 440.dp
 private const val DeviceArtFill = 0.64f
 
-private enum class AuthStep { TwoFactor, TrustedDevices, DevicePasscode, RemoteSync, LocalChoice, LocalProfile, MasterSetup, LocalJoin }
+private enum class AuthStep { TwoFactor, TrustedDevices, DevicePasscode, RemoteSync, RemoteDatabase, LocalChoice, LocalProfile, MasterSetup, LocalJoin }
 
 private enum class LocalMode { New, Join }
 
@@ -129,7 +129,7 @@ fun RvAuthFlow(
     loadProfile: suspend () -> RvAuthProfile = { RvAuthProfile() },
     recoverDevice: suspend (Int, String) -> Unit = { _, _ -> },
     finishSetup: suspend (String) -> Unit = {},
-    finishLocal: suspend (String, String, ByteArray?) -> Unit = { _, _, _ -> },
+    finishLocal: suspend (String, String, ByteArray?, RemoteSyncConfig?, Boolean) -> Unit = { _, _, _, _, _ -> },
     joinPairing: suspend (String) -> String = { "" },
     unlock: suspend (String) -> Unit = {},
     quick: RvQuickUnlock? = null,
@@ -138,7 +138,6 @@ fun RvAuthFlow(
     anisette: String = "",
     onAnisette: suspend (String) -> Boolean = { true },
     backup: RvBackupActions? = null,
-    saveRemoteSync: suspend (RemoteSyncConfig) -> Unit = {},
     onDone: () -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
@@ -176,6 +175,7 @@ fun RvAuthFlow(
     var importing by remember { mutableStateOf(false) }
     var remoteSyncDraft by remember { mutableStateOf(RemoteSyncConfig(enabled = true)) }
     var pendingRemoteSync by remember { mutableStateOf<RemoteSyncConfig?>(null) }
+    var remoteDatabaseExisting by remember { mutableStateOf(false) }
     var remoteSyncError by remember { mutableStateOf(false) }
 
     val signInShake = remember { Animatable(0f) }
@@ -258,7 +258,6 @@ fun RvAuthFlow(
                 busy = true
                 try {
                     joinPairing(text)
-                    pendingRemoteSync?.let { saveRemoteSync(it) }
                     onDone()
                     return@launch
                 } catch (failure: Throwable) {
@@ -371,7 +370,7 @@ fun RvAuthFlow(
         mismatch -> strings.authMasterMismatch
         else -> ""
     }
-    val masterReady = master.length >= MinPassword && master == masterRepeat
+    val masterReady = master.length >= MinPassword && (remoteDatabaseExisting || master == masterRepeat)
 
     val submitMaster: () -> Unit = {
         if (masterReady && !busy) {
@@ -387,10 +386,9 @@ fun RvAuthFlow(
                     when (local) {
                         null -> finishSetup(entered)
                         LocalMode.New -> {
-                            finishLocal(entered, profileName, profilePhoto)
-                            pendingRemoteSync?.let { saveRemoteSync(it) }
+                            finishLocal(entered, profileName, profilePhoto, pendingRemoteSync, remoteDatabaseExisting)
                         }
-                        LocalMode.Join -> finishLocal(entered, "", null)
+                        LocalMode.Join -> finishLocal(entered, "", null, null, false)
                     }
                     if (local == LocalMode.Join) {
                         joinCode = ""
@@ -516,7 +514,7 @@ fun RvAuthFlow(
 
     val canGoBack = !busy && when (here) {
         AuthStep.DevicePasscode -> AuthStep.TrustedDevices in steps
-        AuthStep.RemoteSync, AuthStep.LocalChoice, AuthStep.LocalProfile -> true
+        AuthStep.RemoteSync, AuthStep.RemoteDatabase, AuthStep.LocalChoice, AuthStep.LocalProfile -> true
         AuthStep.MasterSetup -> local != null
         else -> false
     }
@@ -841,7 +839,7 @@ fun RvAuthFlow(
                                 } else {
                                     remoteSyncError = false
                                     pendingRemoteSync = remoteSyncDraft.copy(enabled = true)
-                                    steps += AuthStep.LocalChoice
+                                    steps += AuthStep.RemoteDatabase
                                 }
                             },
                         )
@@ -856,6 +854,53 @@ fun RvAuthFlow(
                         ) {
                             Text(strings.authJoinSkip)
                         }
+                    },
+                )
+
+                "step:${AuthStep.RemoteDatabase.name}" -> AuthPage(
+                    hero = { AuthHero(RvSyncIcon, MaterialShapes.Gem) },
+                    title = strings.remoteDatabaseTitle,
+                    hint = strings.remoteDatabaseIntro,
+                    body = {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            listOf(false, true).forEach { existing ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().clickable { remoteDatabaseExisting = existing },
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    RadioButton(
+                                        selected = remoteDatabaseExisting == existing,
+                                        onClick = { remoteDatabaseExisting = existing },
+                                    )
+                                    Column(modifier = Modifier.padding(start = 8.dp)) {
+                                        Text(
+                                            text = if (existing) strings.remoteDatabaseExisting else strings.remoteDatabaseNew,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = if (existing) strings.remoteDatabaseExistingDesc else strings.remoteDatabaseNewDesc,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    actions = {
+                        RvButton(
+                            text = strings.authContinueAction,
+                            onClick = {
+                                local = LocalMode.New
+                                if (remoteDatabaseExisting) {
+                                    profileName = ""
+                                    profilePhoto = null
+                                    openMaster()
+                                } else {
+                                    steps += AuthStep.LocalProfile
+                                }
+                            },
+                        )
                     },
                 )
 
@@ -962,8 +1007,8 @@ fun RvAuthFlow(
 
                 "step:${AuthStep.MasterSetup.name}" -> AuthPage(
                     hero = { AuthHero(RvShieldIcon, MaterialShapes.Clover4Leaf) },
-                    title = strings.authMasterSetupTitle,
-                    hint = strings.authMasterSetupHint,
+                    title = if (remoteDatabaseExisting) strings.remoteDatabasePasswordTitle else strings.authMasterSetupTitle,
+                    hint = if (remoteDatabaseExisting) strings.remoteDatabasePasswordHint else strings.authMasterSetupHint,
                     body = {
                         Column(
                             modifier = Modifier.shaken { masterShake.value },
@@ -979,6 +1024,7 @@ fun RvAuthFlow(
                                 onShownChange = { masterShown = it },
                                 leading = RvKeyIcon,
                                 focusRequester = masterFocus,
+                                onDone = submitMaster.takeIf { remoteDatabaseExisting },
                             )
 
                             val level = rememberStrength(master)
@@ -989,18 +1035,22 @@ fun RvAuthFlow(
                                 )
                             }
 
-                            RvTextField(
-                                value = masterRepeat,
-                                onValueChange = { masterRepeat = it },
-                                label = strings.authMasterRepeatPlaceholder,
-                                enabled = !busy,
-                                secret = true,
-                                shown = masterShown,
-                                onShownChange = { masterShown = it },
-                                leading = RvKeyIcon,
-                                error = masterHint.ifEmpty { null },
-                                onDone = submitMaster,
-                            )
+                            if (!remoteDatabaseExisting) {
+                                RvTextField(
+                                    value = masterRepeat,
+                                    onValueChange = { masterRepeat = it },
+                                    label = strings.authMasterRepeatPlaceholder,
+                                    enabled = !busy,
+                                    secret = true,
+                                    shown = masterShown,
+                                    onShownChange = { masterShown = it },
+                                    leading = RvKeyIcon,
+                                    error = masterHint.ifEmpty { null },
+                                    onDone = submitMaster,
+                                )
+                            } else if (masterHint.isNotEmpty()) {
+                                Text(masterHint, color = MaterialTheme.colorScheme.error)
+                            }
                         }
                     },
                     actions = {

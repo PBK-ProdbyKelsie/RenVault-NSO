@@ -37,6 +37,7 @@ const (
 	OpRemoteSyncGet        uint32 = 0x1022
 	OpRemoteSyncSet        uint32 = 0x1023
 	OpRemoteSyncNow        uint32 = 0x1024
+	OpRemoteSyncDevices    uint32 = 0x1025
 )
 
 const (
