@@ -391,7 +391,7 @@ func (v *Vault) mergeRemoteShare(remote shareFile) error {
 		v.mu.Unlock()
 		return errNoShare
 	}
-	res := v.sh.merge(delta{Records: remote.Records, Devices: remote.Devices, Profile: &remote.Profile, Names: &remote.Names})
+	res := v.sh.merge(delta{Records: remote.Records, Devices: remote.Devices, Profile: &remote.Profile, Names: &remote.Names, AppSettings: remote.AppSettings})
 	if res.changed {
 		v.rebuildShareLocked()
 	}

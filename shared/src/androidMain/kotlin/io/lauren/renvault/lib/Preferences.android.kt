@@ -5,9 +5,9 @@ import java.io.File
 
 private fun preferenceFile(key: String): File = File(PlatformStorage.base(), "pref-$key")
 
-actual fun readPreference(key: String): String? =
+actual fun readPlatformPreference(key: String): String? =
     runCatching { preferenceFile(key).readText() }.getOrNull()
 
-actual fun writePreference(key: String, value: String) {
+actual fun writePlatformPreference(key: String, value: String) {
     runCatching { preferenceFile(key).writeText(value) }
 }

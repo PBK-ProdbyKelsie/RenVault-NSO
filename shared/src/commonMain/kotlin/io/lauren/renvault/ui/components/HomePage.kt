@@ -388,6 +388,7 @@ fun RvHomePage(
                 if (!it) query = ""
             },
             selecting = selecting,
+            computerLoginAvailable = !settings.remoteSync.enabled,
             onSelecting = { selecting = it },
             picked = picked,
             onPicked = { picked = it },
@@ -573,6 +574,7 @@ fun RvHomePage(
                     onOpenChange = { addOpen = it },
                     extended = if (screen == Screen.Zones) !zonesScrolled else !listScrolled,
                     onAdd = { creating = true },
+                    computerLoginAvailable = !settings.remoteSync.enabled,
                 )
             }
         } else {

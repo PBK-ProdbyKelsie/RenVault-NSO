@@ -108,6 +108,7 @@ fun RvListPane(
     onAdd: () -> Unit,
     onDeleteSelected: () -> Unit,
     canDeleteSelected: Boolean,
+    computerLoginAvailable: Boolean = true,
     modifier: Modifier = Modifier,
     onDeleteItem: (RvItem) -> Unit = {},
 ) {
@@ -182,7 +183,7 @@ fun RvListPane(
                             IconButton(onClick = { onSearching(true) }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(RvSearchIcon, contentDescription = placeholder)
                             }
-                            if (zone.kind == RvZoneKind.Passkeys) {
+                            if (computerLoginAvailable && zone.kind == RvZoneKind.Passkeys) {
                                 rememberHybridLauncher()?.let { launch ->
                                     IconButton(onClick = launch, shapes = IconButtonDefaults.shapes()) {
                                         Icon(RvQrScanIcon, contentDescription = strings.passkeyComputer)

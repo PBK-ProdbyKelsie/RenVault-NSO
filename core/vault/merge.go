@@ -6,23 +6,26 @@ import (
 )
 
 type digest struct {
-	Records map[string]recordSummary `cbor:"records"`
-	Profile hlc                      `cbor:"profile"`
-	Names   hlc                      `cbor:"names"`
+	Records     map[string]recordSummary `cbor:"records"`
+	Profile     hlc                      `cbor:"profile"`
+	Names       hlc                      `cbor:"names"`
+	AppSettings map[string]hlc           `cbor:"app_settings,omitempty"`
 }
 
 type wants struct {
-	Records []string `cbor:"records,omitempty"`
-	Profile bool     `cbor:"profile,omitempty"`
-	Names   bool     `cbor:"names,omitempty"`
+	Records     []string `cbor:"records,omitempty"`
+	Profile     bool     `cbor:"profile,omitempty"`
+	Names       bool     `cbor:"names,omitempty"`
+	AppSettings []string `cbor:"app_settings,omitempty"`
 }
 
 type delta struct {
-	Records []sealedRecord `cbor:"records,omitempty"`
-	Devices []sealedDevice `cbor:"devices,omitempty"`
-	Profile *sealedBlob    `cbor:"profile,omitempty"`
-	Names   *sealedBlob    `cbor:"names,omitempty"`
-	Want    wants          `cbor:"want"`
+	Records     []sealedRecord        `cbor:"records,omitempty"`
+	Devices     []sealedDevice        `cbor:"devices,omitempty"`
+	Profile     *sealedBlob           `cbor:"profile,omitempty"`
+	Names       *sealedBlob           `cbor:"names,omitempty"`
+	AppSettings map[string]sealedBlob `cbor:"app_settings,omitempty"`
+	Want        wants                 `cbor:"want"`
 }
 
 type mergeResult struct {
@@ -32,9 +35,12 @@ type mergeResult struct {
 }
 
 func (sh *share) digest() digest {
-	d := digest{Records: make(map[string]recordSummary, len(sh.Records)), Profile: sh.Profile.Clock, Names: sh.Names.Clock}
+	d := digest{Records: make(map[string]recordSummary, len(sh.Records)), Profile: sh.Profile.Clock, Names: sh.Names.Clock, AppSettings: make(map[string]hlc, len(sh.AppSettings))}
 	for _, r := range sh.Records {
 		d.Records[r.ID] = r.summary()
+	}
+	for key, value := range sh.AppSettings {
+		d.AppSettings[key] = value.Clock
 	}
 	return d
 }
@@ -56,6 +62,23 @@ func (sh *share) answer(remote digest) delta {
 	for id := range remote.Records {
 		if _, ok := mine[id]; !ok {
 			out.Want.Records = append(out.Want.Records, id)
+		}
+	}
+	for key, value := range sh.AppSettings {
+		clock, ok := remote.AppSettings[key]
+		if !ok || value.Clock.compare(clock) > 0 {
+			if out.AppSettings == nil {
+				out.AppSettings = map[string]sealedBlob{}
+			}
+			out.AppSettings[key] = value
+		}
+		if ok && value.Clock.compare(clock) < 0 {
+			out.Want.AppSettings = append(out.Want.AppSettings, key)
+		}
+	}
+	for key := range remote.AppSettings {
+		if _, ok := sh.AppSettings[key]; !ok {
+			out.Want.AppSettings = append(out.Want.AppSettings, key)
 		}
 	}
 	switch c := sh.Profile.Clock.compare(remote.Profile); {
@@ -85,6 +108,14 @@ func (sh *share) fulfil(w wants) delta {
 	}
 	if w.Names {
 		out.Names = new(sh.Names)
+	}
+	for _, key := range w.AppSettings {
+		if value, ok := sh.AppSettings[key]; ok {
+			if out.AppSettings == nil {
+				out.AppSettings = map[string]sealedBlob{}
+			}
+			out.AppSettings[key] = value
+		}
 	}
 	return out
 }
@@ -140,6 +171,19 @@ func (sh *share) merge(in delta) mergeResult {
 		sh.Names = *b
 		res.changed = true
 		res.profile = true
+	}
+	for key, value := range in.AppSettings {
+		if key == "" || len(value.Box) == 0 {
+			continue
+		}
+		if sh.AppSettings == nil {
+			sh.AppSettings = map[string]sealedBlob{}
+		}
+		if value.Clock.compare(sh.AppSettings[key].Clock) > 0 {
+			sh.observe(value.Clock)
+			sh.AppSettings[key] = value
+			res.changed = true
+		}
 	}
 	return res
 }

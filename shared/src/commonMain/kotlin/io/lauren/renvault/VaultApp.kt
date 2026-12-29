@@ -5,6 +5,7 @@ import kotlinx.coroutines.sync.Semaphore
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.getValue
@@ -68,6 +69,9 @@ import io.lauren.renvault.bridge.SyncState
 import io.lauren.renvault.bridge.Vault
 import io.lauren.renvault.lib.writePreference
 import io.lauren.renvault.lib.readPreference
+import io.lauren.renvault.lib.setPreferenceChangedListener
+import io.lauren.renvault.lib.applySyncedPreferences
+import io.lauren.renvault.lib.RvScreenshots
 import io.lauren.renvault.ui.LocalNameNotice
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.Lifecycle
@@ -236,6 +240,10 @@ fun RvVaultApp(
         profile = runCatching { Vault.profile() }.getOrDefault(Profile())
         loadQuick()
         settings = runCatching { Vault.settings() }.getOrDefault(Settings())
+        applySyncedPreferences(settings.preferences)
+        settings.preferences[NameNoticeKey]?.let { nameNotice = it != "off" }
+        RvScreenshots.applySynced(settings.preferences["block_screenshots"] != "off")
+        RvUpdates.applySynced(settings.preferences["update_channel"], settings.preferences["update_auto"])
         remoteSync = runCatching { Vault.remoteSync() }.getOrDefault(RemoteSyncConfig())
         loadDevices()
         choices = runCatching { Vault.autoLockChoices() }.getOrDefault(emptyList())
@@ -251,6 +259,15 @@ fun RvVaultApp(
         } else {
             null
         }
+    }
+
+    DisposableEffect(unlocked, profile.local, remoteSync.enabled) {
+        if (unlocked && profile.local && remoteSync.enabled) {
+            setPreferenceChangedListener { key, value -> scope.launch { runCatching { Vault.setAppPreference(key, value) } } }
+        } else {
+            setPreferenceChangedListener(null)
+        }
+        onDispose { setPreferenceChangedListener(null) }
     }
 
     LaunchedEffect(Unit) {
@@ -358,7 +375,10 @@ fun RvVaultApp(
                     unlocked = false
                     lanOpen = false
                 }
-                EventKind.SYNC_CHANGED -> if (unlocked) loadItems()
+                EventKind.SYNC_CHANGED -> if (unlocked) {
+                    loadItems()
+                    loadAccount()
+                }
                 EventKind.PROFILE -> if (unlocked) loadAccount()
                 EventKind.DEVICES -> if (unlocked) {
                     loadDevices()
@@ -667,6 +687,14 @@ fun RvVaultApp(
                             )
                             remote?.let {
                                 remoteSync = it
+                                if (!existing) {
+                                    val keys = listOf("clipboard_clear_seconds", "update_channel", "update_auto", "autofill_inline", "autofill_copy_totp", "block_screenshots", "generator_kind", "generator_length", "generator_words", "generator_digits", "generator_symbols", NameNoticeKey)
+                                    keys.forEach { key -> readPreference(key)?.let { value -> Vault.setAppPreference(key, value) } }
+                                    val localSettings = Vault.settings()
+                                    Vault.setAppPreference("sort_field", localSettings.sortField)
+                                    Vault.setAppPreference("sort_ascending", localSettings.sortAscending.toString())
+                                    Vault.setAppPreference("auto_lock_minutes", localSettings.autoLockMinutes.toString())
+                                }
                                 Vault.syncRemoteNow()
                             }
                             lanOpen = true
@@ -718,6 +746,7 @@ fun RvVaultApp(
                                 platform = platformTag(),
                                 core = RvAppleServicesVersion.takeIf { it.isNotEmpty() }?.let { "appleservices $it" }.orEmpty(),
                                 autoLockMinutes = settings.autoLockMinutes,
+                                appPreferences = settings.preferences,
                                 quickLabel = quickMethod?.let { quickLabel(it, strings) }.orEmpty(),
                                 quickOn = quick.method.isNotEmpty(),
                                 quickCredential = credential.takeIf { credentialSupported },

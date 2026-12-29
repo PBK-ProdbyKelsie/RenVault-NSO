@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -68,16 +69,17 @@ type peerState struct {
 }
 
 type shareFile struct {
-	Version  int                  `cbor:"version"`
-	Node     string               `cbor:"node"`
-	Sealer   string               `cbor:"sealer"`
-	Identity []byte               `cbor:"identity"`
-	Clock    hlc                  `cbor:"clock"`
-	Records  []sealedRecord       `cbor:"records,omitempty"`
-	Devices  []sealedDevice       `cbor:"devices,omitempty"`
-	Profile  sealedBlob           `cbor:"profile"`
-	Names    sealedBlob           `cbor:"names"`
-	Peers    map[string]peerState `cbor:"peers,omitempty"`
+	Version     int                   `cbor:"version"`
+	Node        string                `cbor:"node"`
+	Sealer      string                `cbor:"sealer"`
+	Identity    []byte                `cbor:"identity"`
+	Clock       hlc                   `cbor:"clock"`
+	Records     []sealedRecord        `cbor:"records,omitempty"`
+	Devices     []sealedDevice        `cbor:"devices,omitempty"`
+	Profile     sealedBlob            `cbor:"profile"`
+	Names       sealedBlob            `cbor:"names"`
+	AppSettings map[string]sealedBlob `cbor:"app_settings,omitempty"`
+	Peers       map[string]peerState  `cbor:"peers,omitempty"`
 }
 
 type share struct {
@@ -413,6 +415,31 @@ func (v *Vault) rebuildShareLocked() {
 	var names []NameSwap
 	openBlob(key, "names", v.sh.Names, &names)
 	v.p.Names = sanitizeNames(names)
+	if v.p.Settings.Preferences == nil {
+		v.p.Settings.Preferences = map[string]string{}
+	}
+	for settingKey, sealed := range v.sh.AppSettings {
+		if !sharedPreferenceKeys[settingKey] {
+			continue
+		}
+		var value string
+		if !openBlob(key, "app-setting:"+settingKey, sealed, &value) {
+			continue
+		}
+		v.p.Settings.Preferences[settingKey] = value
+		switch settingKey {
+		case "sort_field":
+			v.p.Settings.SortField = value
+		case "sort_ascending":
+			v.p.Settings.SortAscending = value == "true"
+		case "auto_lock_minutes":
+			if minutes, err := strconv.Atoi(value); err == nil {
+				v.p.Settings.AutoLockMinutes = minutes
+			}
+		}
+	}
+	v.p.Settings = v.p.Settings.sanitized()
+	v.applyAutoLockLocked()
 }
 
 func (v *Vault) localPut(id string, w keychain.WebPassword) error {

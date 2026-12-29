@@ -134,6 +134,11 @@ object RvUpdates {
         writePreference(AutoKey, if (value) "on" else OffKey)
     }
 
+    fun applySynced(channelKey: String?, autoValue: String?) {
+        channelKey?.let { key -> RvUpdateChannel.entries.firstOrNull { it.key == key }?.let { channel = it } }
+        autoValue?.let { auto = it != OffKey }
+    }
+
     fun refresh() {
         if (job?.isActive == true) return
         job = scope.launch { check(quiet = false) }

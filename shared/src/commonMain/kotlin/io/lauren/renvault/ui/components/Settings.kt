@@ -135,6 +135,7 @@ data class RvSettingsState(
     val platform: String = "",
     val core: String = "",
     val autoLockMinutes: Int = 5,
+    val appPreferences: Map<String, String> = emptyMap(),
     val quickLabel: String = "",
     val quickOn: Boolean = false,
     val quickCredential: Boolean? = null,
@@ -509,9 +510,9 @@ private fun RootPage(
     var clipboardOpen by remember { mutableStateOf(false) }
     var actionBusy by remember { mutableStateOf(false) }
     var autofillStyleOpen by remember { mutableStateOf(false) }
-    var inlineFill by remember { mutableStateOf(autofillInline()) }
-    var copyTotp by remember { mutableStateOf(autofillCopyTotp()) }
-    var clipboardClear by remember { mutableIntStateOf(clipboardClearSeconds()) }
+    var inlineFill by remember(state.appPreferences["autofill_inline"]) { mutableStateOf(autofillInline()) }
+    var copyTotp by remember(state.appPreferences["autofill_copy_totp"]) { mutableStateOf(autofillCopyTotp()) }
+    var clipboardClear by remember(state.appPreferences["clipboard_clear_seconds"]) { mutableIntStateOf(clipboardClearSeconds()) }
     val accents = RenVault.accents
     val scrolled by list.scrolledPast()
     val background = if (dialog) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surface

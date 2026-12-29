@@ -1,14 +1,69 @@
 package vault
 
 import (
+	"maps"
 	"slices"
+	"strconv"
 	"time"
 )
 
 type Settings struct {
-	SortField       string `cbor:"sort_field,omitempty" json:"sortField"`
-	SortAscending   bool   `cbor:"sort_ascending,omitempty" json:"sortAscending"`
-	AutoLockMinutes int    `cbor:"auto_lock_minutes,omitempty" json:"autoLockMinutes"`
+	SortField       string            `cbor:"sort_field,omitempty" json:"sortField"`
+	SortAscending   bool              `cbor:"sort_ascending,omitempty" json:"sortAscending"`
+	AutoLockMinutes int               `cbor:"auto_lock_minutes,omitempty" json:"autoLockMinutes"`
+	Preferences     map[string]string `cbor:"preferences,omitempty" json:"preferences"`
+}
+
+var sharedPreferenceKeys = map[string]bool{
+	"clipboard_clear_seconds": true, "update_channel": true, "update_auto": true,
+	"autofill_inline": true, "autofill_copy_totp": true, "block_screenshots": true,
+	"generator_kind": true, "generator_length": true, "generator_words": true,
+	"generator_digits": true, "generator_symbols": true,
+	"sort_field": true, "sort_ascending": true, "auto_lock_minutes": true,
+	"name_notice": true,
+}
+
+func (v *Vault) SetAppPreference(key, value string) error {
+	if !sharedPreferenceKeys[key] {
+		return nil
+	}
+	v.mu.Lock()
+	if v.p == nil {
+		v.mu.Unlock()
+		return errLocked
+	}
+	changed, err := v.setAppPreferenceLocked(key, value)
+	if err != nil || !changed {
+		v.mu.Unlock()
+		return err
+	}
+	err = v.saveLocked()
+	v.mu.Unlock()
+	if err == nil {
+		v.kick()
+	}
+	return err
+}
+
+func (v *Vault) setAppPreferenceLocked(key, value string) (bool, error) {
+	if v.p.Settings.Preferences == nil {
+		v.p.Settings.Preferences = map[string]string{}
+	}
+	if v.p.Settings.Preferences[key] == value {
+		return false, nil
+	}
+	if v.sh != nil {
+		sealed, err := v.sh.putBlob(v.sharedKeyLocked(), "app-setting:"+key, value)
+		if err != nil {
+			return false, err
+		}
+		if v.sh.AppSettings == nil {
+			v.sh.AppSettings = map[string]sealedBlob{}
+		}
+		v.sh.AppSettings[key] = sealed
+	}
+	v.p.Settings.Preferences[key] = value
+	return true, nil
 }
 
 var sortFields = []string{"title", "website", "modified", "created"}
@@ -27,7 +82,7 @@ func defaultSettings() Settings {
 
 func (s Settings) sanitized() Settings {
 	d := defaultSettings()
-	if s == (Settings{}) {
+	if s.SortField == "" && s.AutoLockMinutes == 0 && !s.SortAscending && len(s.Preferences) == 0 {
 		return d
 	}
 	switch {
@@ -53,13 +108,15 @@ func (v *Vault) Settings() Settings {
 	if v.p == nil {
 		return defaultSettings()
 	}
-	return v.p.Settings.sanitized()
+	settings := v.p.Settings.sanitized()
+	settings.Preferences = maps.Clone(settings.Preferences)
+	return settings
 }
 
 func (v *Vault) SetAutoLockMinutes(m int) error {
 	v.mu.Lock()
-	defer v.mu.Unlock()
 	if v.p == nil {
+		v.mu.Unlock()
 		return errLocked
 	}
 	next := v.p.Settings.sanitized()
@@ -67,11 +124,23 @@ func (v *Vault) SetAutoLockMinutes(m int) error {
 	next = next.sanitized()
 	v.autoLock = next.autoLock()
 	v.resetTimerLocked()
-	if v.p.Settings == next {
+	if v.p.Settings.SortField == next.SortField && v.p.Settings.SortAscending == next.SortAscending && v.p.Settings.AutoLockMinutes == next.AutoLockMinutes && maps.Equal(v.p.Settings.Preferences, next.Preferences) {
+		v.mu.Unlock()
 		return nil
 	}
 	v.p.Settings = next
-	return v.saveLocked()
+	if v.sh != nil {
+		if _, err := v.setAppPreferenceLocked("auto_lock_minutes", strconv.Itoa(next.AutoLockMinutes)); err != nil {
+			v.mu.Unlock()
+			return err
+		}
+	}
+	err := v.saveLocked()
+	v.mu.Unlock()
+	if err == nil {
+		v.kick()
+	}
+	return err
 }
 
 func (v *Vault) applyAutoLockLocked() {
@@ -83,8 +152,8 @@ func (v *Vault) applyAutoLockLocked() {
 
 func (v *Vault) SetSort(field string, ascending bool) error {
 	v.mu.Lock()
-	defer v.mu.Unlock()
 	if v.p == nil {
+		v.mu.Unlock()
 		return errLocked
 	}
 	v.resetTimerLocked()
@@ -92,9 +161,25 @@ func (v *Vault) SetSort(field string, ascending bool) error {
 	next.SortField = field
 	next.SortAscending = ascending
 	next = next.sanitized()
-	if v.p.Settings == next {
+	if v.p.Settings.SortField == next.SortField && v.p.Settings.SortAscending == next.SortAscending && v.p.Settings.AutoLockMinutes == next.AutoLockMinutes && maps.Equal(v.p.Settings.Preferences, next.Preferences) {
+		v.mu.Unlock()
 		return nil
 	}
 	v.p.Settings = next
-	return v.saveLocked()
+	if v.sh != nil {
+		if _, err := v.setAppPreferenceLocked("sort_field", next.SortField); err != nil {
+			v.mu.Unlock()
+			return err
+		}
+		if _, err := v.setAppPreferenceLocked("sort_ascending", strconv.FormatBool(next.SortAscending)); err != nil {
+			v.mu.Unlock()
+			return err
+		}
+	}
+	err := v.saveLocked()
+	v.mu.Unlock()
+	if err == nil {
+		v.kick()
+	}
+	return err
 }

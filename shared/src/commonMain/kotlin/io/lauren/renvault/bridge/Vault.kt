@@ -112,6 +112,8 @@ object Vault {
 
     suspend fun setAutoLock(minutes: Int) = send(Op.VAULT_SET_AUTO_LOCK, AutoLockRequest(minutes))
 
+    suspend fun setAppPreference(key: String, value: String) = send(Op.VAULT_SET_APP_PREFERENCE, AppPreferenceRequest(key, value))
+
     suspend fun names(): List<NameSwap> = receive<NamesPayload>(Op.VAULT_NAMES).names
 
     suspend fun setNames(names: List<NameSwap>) = send(Op.VAULT_SET_NAMES, NamesPayload(names))

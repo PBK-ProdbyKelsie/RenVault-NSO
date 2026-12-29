@@ -259,9 +259,15 @@ type bytesResponse struct {
 }
 
 type settingsResponse struct {
-	SortField       string `cbor:"sort_field"`
-	SortAscending   bool   `cbor:"sort_ascending"`
-	AutoLockMinutes int    `cbor:"auto_lock_minutes"`
+	SortField       string            `cbor:"sort_field"`
+	SortAscending   bool              `cbor:"sort_ascending"`
+	AutoLockMinutes int               `cbor:"auto_lock_minutes"`
+	Preferences     map[string]string `cbor:"preferences,omitempty"`
+}
+
+type appPreferenceRequest struct {
+	Key   string `cbor:"key"`
+	Value string `cbor:"value"`
 }
 
 type profileResponse struct {

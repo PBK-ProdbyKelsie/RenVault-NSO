@@ -194,7 +194,11 @@ data class Settings(
     @SerialName("sort_field") val sortField: String = "title",
     @SerialName("sort_ascending") val sortAscending: Boolean = true,
     @SerialName("auto_lock_minutes") val autoLockMinutes: Int = 5,
+    @SerialName("preferences") val preferences: Map<String, String> = emptyMap(),
 )
+
+@Serializable
+data class AppPreferenceRequest(@SerialName("key") val key: String, @SerialName("value") val value: String)
 
 @Serializable
 data class RemoteSyncConfig(

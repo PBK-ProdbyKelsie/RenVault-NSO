@@ -25,6 +25,11 @@ object RvScreenshots {
         state = on
         writePreference(Key, if (on) "on" else "off")
     }
+
+    fun applySynced(on: Boolean) {
+        loaded = true
+        state = on
+    }
 }
 
 expect val screenshotBlockSupported: Boolean

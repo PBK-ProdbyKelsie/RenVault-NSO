@@ -31,8 +31,9 @@ fun RvAddMenu(
     onOpenChange: (Boolean) -> Unit,
     extended: Boolean,
     onAdd: () -> Unit,
+    computerLoginAvailable: Boolean = true,
 ) {
-    val hybrid = rememberHybridLauncher()
+    val hybrid = rememberHybridLauncher().takeIf { computerLoginAvailable }
     if (hybrid == null) {
         ExtendedFloatingActionButton(
             text = { Text(strings.listAdd) },

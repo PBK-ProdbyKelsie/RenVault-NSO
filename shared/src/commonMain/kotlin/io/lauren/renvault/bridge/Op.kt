@@ -9,6 +9,7 @@ internal object Op {
     const val VAULT_SETTINGS = 0x1006
     const val VAULT_SET_SORT = 0x1007
     const val VAULT_SET_AUTO_LOCK = 0x1008
+    const val VAULT_SET_APP_PREFERENCE = 0x1026
     const val VAULT_AUTO_LOCK_CHOICES = 0x1009
     const val VAULT_SIGN_OUT = 0x100A
     const val VAULT_SYNC = 0x100B

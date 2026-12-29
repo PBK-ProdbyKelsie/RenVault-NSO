@@ -79,6 +79,7 @@ func installVault() {
 			SortField:       settings.SortField,
 			SortAscending:   settings.SortAscending,
 			AutoLockMinutes: settings.AutoLockMinutes,
+			Preferences:     settings.Preferences,
 		}, nil
 	})
 
@@ -136,6 +137,14 @@ func installVault() {
 			return err
 		}
 		return active.SetAutoLockMinutes(request.Minutes)
+	})
+
+	command(bridge.OpVaultSetAppPreference, func(_ context.Context, request appPreferenceRequest) error {
+		active, err := opened()
+		if err != nil {
+			return err
+		}
+		return active.SetAppPreference(request.Key, request.Value)
 	})
 
 	query(bridge.OpVaultNames, func(context.Context) (namesPayload, error) {
