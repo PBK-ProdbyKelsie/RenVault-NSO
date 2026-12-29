@@ -124,7 +124,7 @@ private const val ForkSourceLabel = "github.com/PBK-ProdbyKelsie/RenVault-NSO"
 
 private const val ForkSourceUrl = "https://github.com/PBK-ProdbyKelsie/RenVault-NSO"
 
-private const val ForkAuthor = "NSO fork by Kelsie"
+private const val ForkAuthor = "PBK-ProdbyKelsie"
 
 data class RvSettingsState(
     val profileName: String = "",
@@ -701,7 +701,6 @@ private fun RootPage(
                             RvSegment(
                                 index = 3,
                                 count = 4,
-                                checked = enabled,
                                 onClick = { onSettingsSync(!enabled) },
                                 leading = { SettingBadge(RvSyncIcon, accents.teal) },
                                 trailing = { Switch(checked = enabled, onCheckedChange = null) },
@@ -1404,11 +1403,17 @@ private fun AboutPage(
                                 modifier = Modifier.size(40.dp).clip(MaterialShapes.Cookie9Sided.toShape()),
                             )
                         },
-                        overline = { Text(strings.settingsForkCredit) },
                         supporting = { Text(ForkSourceLabel) },
                         trailing = { Icon(RvOpenInNewIcon, contentDescription = null) },
                     ) {
-                        Text(ForkAuthor)
+                        Column {
+                            Text(
+                                text = strings.settingsForkCredit,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(ForkAuthor)
+                        }
                     }
                     RvSegment(
                         index = 2,

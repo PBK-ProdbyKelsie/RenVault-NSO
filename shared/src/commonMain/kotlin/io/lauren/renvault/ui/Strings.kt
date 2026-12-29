@@ -401,6 +401,7 @@ import io.lauren.renvault.resources.deleted_recover
 import io.lauren.renvault.resources.edit_delete
 import io.lauren.renvault.resources.edit_delete_passkey
 import io.lauren.renvault.resources.passkey_computer
+import io.lauren.renvault.resources.passkey_computer_unavailable
 import io.lauren.renvault.resources.local_key_section
 import io.lauren.renvault.resources.local_key_title
 import io.lauren.renvault.resources.local_key_desc
@@ -897,6 +898,7 @@ private val TextResources = listOf(
     Res.string.edit_delete,
     Res.string.edit_delete_passkey,
     Res.string.passkey_computer,
+    Res.string.passkey_computer_unavailable,
     Res.string.local_key_section,
     Res.string.local_key_title,
     Res.string.local_key_desc,
@@ -1273,6 +1275,7 @@ private class ResourceStrings(
     override val editDelete: String get() = text(Res.string.edit_delete)
     override val editDeletePasskey: String get() = text(Res.string.edit_delete_passkey)
     override val passkeyComputer: String get() = text(Res.string.passkey_computer)
+    override val passkeyComputerUnavailable: String get() = text(Res.string.passkey_computer_unavailable)
     override val localKeySection: String get() = text(Res.string.local_key_section)
     override val localKeyTitle: String get() = text(Res.string.local_key_title)
     override val localKeyDesc: String get() = text(Res.string.local_key_desc)

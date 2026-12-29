@@ -67,6 +67,7 @@ interface RvStrings {
     val editDelete: String
     val editDeletePasskey: String
     val passkeyComputer: String
+    val passkeyComputerUnavailable: String
     val localKeySection: String
     val localKeyTitle: String
     val localKeyDesc: String

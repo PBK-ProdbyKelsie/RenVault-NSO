@@ -64,6 +64,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.painter.Painter
@@ -113,6 +114,7 @@ fun RvListPane(
     onDeleteItem: (RvItem) -> Unit = {},
 ) {
     if (zone.kind == RvZoneKind.Codes) RvSecureScreen()
+    var showComputerUnavailable by remember { mutableStateOf(false) }
     val copy = rememberClipboardCopy()
     val text = strings.zoneText(zone.kind, zone.items.isEmpty())
     val past by listState.scrolledPast()
@@ -183,10 +185,20 @@ fun RvListPane(
                             IconButton(onClick = { onSearching(true) }, shapes = IconButtonDefaults.shapes()) {
                                 Icon(RvSearchIcon, contentDescription = placeholder)
                             }
-                            if (computerLoginAvailable && zone.kind == RvZoneKind.Passkeys) {
-                                rememberHybridLauncher()?.let { launch ->
-                                    IconButton(onClick = launch, shapes = IconButtonDefaults.shapes()) {
-                                        Icon(RvQrScanIcon, contentDescription = strings.passkeyComputer)
+                            if (zone.kind == RvZoneKind.Passkeys) {
+                                val launch = rememberHybridLauncher()
+                                if (launch != null || !computerLoginAvailable) {
+                                    IconButton(
+                                        onClick = {
+                                            if (computerLoginAvailable) launch?.invoke() else showComputerUnavailable = true
+                                        },
+                                        shapes = IconButtonDefaults.shapes(),
+                                    ) {
+                                        Icon(
+                                            RvQrScanIcon,
+                                            contentDescription = strings.passkeyComputer,
+                                            modifier = Modifier.alpha(if (computerLoginAvailable && launch != null) 1f else 0.38f),
+                                        )
                                     }
                                 }
                             }
@@ -288,6 +300,18 @@ fun RvListPane(
                 }
             }
         }
+    }
+    if (showComputerUnavailable) {
+        RvAlertDialog(
+            onDismissRequest = { showComputerUnavailable = false },
+            title = { Text(strings.passkeyComputer) },
+            text = { Text(strings.passkeyComputerUnavailable) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(onClick = { showComputerUnavailable = false }) {
+                    Text(strings.settingsClose)
+                }
+            },
+        )
     }
 }
 

@@ -8,9 +8,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
@@ -33,8 +39,9 @@ fun RvAddMenu(
     onAdd: () -> Unit,
     computerLoginAvailable: Boolean = true,
 ) {
-    val hybrid = rememberHybridLauncher().takeIf { computerLoginAvailable }
-    if (hybrid == null) {
+    val hybrid = rememberHybridLauncher()
+    var showUnavailable by remember { mutableStateOf(false) }
+    if (hybrid == null && computerLoginAvailable) {
         ExtendedFloatingActionButton(
             text = { Text(strings.listAdd) },
             icon = { Icon(RvAddIcon, contentDescription = null) },
@@ -69,10 +76,10 @@ fun RvAddMenu(
         FloatingActionButtonMenuItem(
             onClick = {
                 onOpenChange(false)
-                hybrid()
+                if (computerLoginAvailable && hybrid != null) hybrid() else showUnavailable = true
             },
-            icon = { Icon(RvQrScanIcon, contentDescription = null) },
-            text = { Text(strings.passkeyComputer) },
+            icon = { Icon(RvQrScanIcon, contentDescription = null, modifier = Modifier.alpha(if (computerLoginAvailable && hybrid != null) 1f else 0.38f)) },
+            text = { Text(strings.passkeyComputer, modifier = Modifier.alpha(if (computerLoginAvailable && hybrid != null) 1f else 0.38f)) },
         )
         FloatingActionButtonMenuItem(
             onClick = {
@@ -81,6 +88,18 @@ fun RvAddMenu(
             },
             icon = { Icon(RvKeyIcon, contentDescription = null) },
             text = { Text(strings.editorNewPassword) },
+        )
+    }
+    if (showUnavailable) {
+        RvAlertDialog(
+            onDismissRequest = { showUnavailable = false },
+            title = { Text(strings.passkeyComputer) },
+            text = { Text(strings.passkeyComputerUnavailable) },
+            confirmButton = {
+                Button(onClick = { showUnavailable = false }, shapes = ButtonDefaults.shapes()) {
+                    Text(strings.settingsClose)
+                }
+            },
         )
     }
 }

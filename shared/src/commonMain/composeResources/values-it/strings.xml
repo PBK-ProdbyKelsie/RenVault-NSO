@@ -22,6 +22,7 @@
     <string name="edit_delete">Elimina password</string>
     <string name="edit_delete_passkey">Elimina passkey</string>
     <string name="passkey_computer">Accedi su un computer</string>
+    <string name="passkey_computer_unavailable">L’accesso da computer non è disponibile mentre la sincronizzazione NSO è attiva.</string>
     <string name="editor_username_hint">nome utente</string>
     <string name="editor_notes">Note</string>
     <string name="editor_new_password">Nuova password</string>
@@ -135,7 +136,7 @@
     <string name="settings_check_pwned">Verifica password compromesse</string>
     <string name="settings_about_title">Info</string>
     <string name="settings_about_app_name" translatable="false">RenVault NSO</string>
-    <string name="settings_fork_credit">Fork mantenuto da</string>
+    <string name="settings_fork_credit">Fork NSO di</string>
     <string name="settings_last_sync">Ultima sincronizzazione</string>
     <string name="settings_synced_never">Mai</string>
     <string name="settings_sign_out">Esci</string>
