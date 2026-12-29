@@ -1,6 +1,6 @@
 pkgbase = renvaultnso
 	pkgdesc = Password and passkey manager with WebDAV, FTP, and SMB sync
-	pkgver = 1.0.0.beta28
+	pkgver = 1.0.0.beta29
 	pkgrel = 1
 	url = https://github.com/PBK-ProdbyKelsie/RenVault-NSO
 	arch = x86_64
