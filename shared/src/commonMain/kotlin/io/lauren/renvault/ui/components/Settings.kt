@@ -705,7 +705,11 @@ private fun RootPage(
                                 leading = { SettingBadge(RvSyncIcon, accents.teal) },
                                 trailing = { Switch(checked = enabled, onCheckedChange = null) },
                             ) {
-                                Text(strings.settingsSyncSettings)
+                                Text(
+                                    text = strings.settingsSyncSettings,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
                             }
                         }
                     }
@@ -1403,17 +1407,17 @@ private fun AboutPage(
                                 modifier = Modifier.size(40.dp).clip(MaterialShapes.Cookie9Sided.toShape()),
                             )
                         },
-                        supporting = { Text(ForkSourceLabel) },
-                        trailing = { Icon(RvOpenInNewIcon, contentDescription = null) },
-                    ) {
-                        Column {
+                        overline = {
                             Text(
                                 text = strings.settingsForkCredit,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Text(ForkAuthor)
-                        }
+                        },
+                        supporting = { Text(ForkSourceLabel) },
+                        trailing = { Icon(RvOpenInNewIcon, contentDescription = null) },
+                    ) {
+                        Text(ForkAuthor, color = MaterialTheme.colorScheme.onSurface)
                     }
                     RvSegment(
                         index = 2,
