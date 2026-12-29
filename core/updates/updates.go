@@ -24,7 +24,7 @@ import (
 )
 
 const (
-	releasesURL  = "https://api.github.com/repos/Laky-64/RenVault/releases?per_page=40"
+	releasesURL  = "https://api.github.com/repos/PBK-ProdbyKelsie/RenVault-NSO/releases?per_page=40"
 	sumsName     = "SHA256SUMS"
 	cacheBody    = "releases.json"
 	cacheTag     = "releases.etag"

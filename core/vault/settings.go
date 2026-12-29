@@ -20,7 +20,8 @@ var sharedPreferenceKeys = map[string]bool{
 	"generator_kind": true, "generator_length": true, "generator_words": true,
 	"generator_digits": true, "generator_symbols": true,
 	"sort_field": true, "sort_ascending": true, "auto_lock_minutes": true,
-	"name_notice": true,
+	"name_notice":   true,
+	"sync_settings": true,
 }
 
 func (v *Vault) SetAppPreference(key, value string) error {
@@ -49,10 +50,18 @@ func (v *Vault) setAppPreferenceLocked(key, value string) (bool, error) {
 	if v.p.Settings.Preferences == nil {
 		v.p.Settings.Preferences = map[string]string{}
 	}
-	if v.p.Settings.Preferences[key] == value {
+	localSame := v.p.Settings.Preferences[key] == value
+	shareEnabled := v.sh != nil && (key == "sync_settings" || v.p.Settings.Preferences["sync_settings"] != "off")
+	if localSame && !shareEnabled {
 		return false, nil
 	}
-	if v.sh != nil {
+	if shareEnabled {
+		if current, ok := v.sh.AppSettings[key]; ok {
+			var sharedValue string
+			if localSame && openBlob(v.sharedKeyLocked(), "app-setting:"+key, current, &sharedValue) && sharedValue == value {
+				return false, nil
+			}
+		}
 		sealed, err := v.sh.putBlob(v.sharedKeyLocked(), "app-setting:"+key, value)
 		if err != nil {
 			return false, err
@@ -61,6 +70,9 @@ func (v *Vault) setAppPreferenceLocked(key, value string) (bool, error) {
 			v.sh.AppSettings = map[string]sealedBlob{}
 		}
 		v.sh.AppSettings[key] = sealed
+	}
+	if localSame {
+		return true, nil
 	}
 	v.p.Settings.Preferences[key] = value
 	return true, nil

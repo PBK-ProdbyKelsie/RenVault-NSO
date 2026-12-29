@@ -164,12 +164,14 @@ func (v *Vault) RemoteSyncDevices() ([]DeviceInfo, error) {
 	if err := cborDec.Unmarshal(localShare, &merged.shareFile); err != nil {
 		return nil, err
 	}
+	activity := map[string]string{localID: fmt.Sprintf("%020d:%010d", merged.Clock.Wall, merged.Clock.Count)}
 	for name, data := range files {
 		if !strings.HasSuffix(name, ".cbor") || name == localID+".cbor" {
 			continue
 		}
 		var remote shareFile
 		if err := cborDec.Unmarshal(data, &remote); err == nil && remote.Version == shareVersion && name == remote.Node+".cbor" {
+			activity[remote.Node] = fmt.Sprintf("%020d:%010d", remote.Clock.Wall, remote.Clock.Count)
 			merged.merge(delta{Devices: remote.Devices})
 			if merged.Peers == nil {
 				merged.Peers = map[string]peerState{}
@@ -189,6 +191,7 @@ func (v *Vault) RemoteSyncDevices() ([]DeviceInfo, error) {
 			Name:     cmp.Or(merged.deviceName(key, device), "Device"),
 			Self:     device.ID == localID,
 			SyncedAt: merged.Peers[device.ID].SyncedAt,
+			Activity: activity[device.ID],
 		})
 	}
 	slices.SortStableFunc(out, func(a, b DeviceInfo) int {
@@ -214,6 +217,12 @@ func (v *Vault) syncRemote(ctx context.Context) error {
 	config := v.p.RemoteSync
 	key := bytes.Clone(v.p.Local.Key)
 	localID := v.sh.Node
+	v.sh.tick()
+	if err := saveShare(v.base, v.sh); err != nil {
+		v.mu.Unlock()
+		zero(key)
+		return err
+	}
 	localBytes, err := cborEnc.Marshal(v.sh.shareFile)
 	bootstrap, bootstrapErr := cborEnc.Marshal(v.vf)
 	v.mu.Unlock()
@@ -272,7 +281,7 @@ func (v *Vault) syncRemote(ctx context.Context) error {
 			v.mu.Unlock()
 			return errNoShare
 		}
-		res := v.sh.merge(delta{Records: remote.Records, Devices: remote.Devices, Profile: &remote.Profile, Names: &remote.Names})
+		res := v.sh.merge(delta{Records: remote.Records, Devices: remote.Devices, Profile: &remote.Profile, Names: &remote.Names, AppSettings: remote.AppSettings})
 		if v.sh.Peers == nil {
 			v.sh.Peers = map[string]peerState{}
 		}

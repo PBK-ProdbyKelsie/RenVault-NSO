@@ -152,6 +152,9 @@ func TestRemoteDatabaseJoinAndSharedWrites(t *testing.T) {
 	if err := first.AddPassword("First device entry", "first.example.test", "bob", "first-secret", "written by first device"); err != nil {
 		t.Fatal(err)
 	}
+	if err := first.SetAppPreference("update_channel", "beta"); err != nil {
+		t.Fatal(err)
+	}
 	if err := first.SyncRemote(context.Background()); err != nil {
 		t.Fatal(err)
 	}
@@ -161,8 +164,67 @@ func TestRemoteDatabaseJoinAndSharedWrites(t *testing.T) {
 	if err := second.SyncRemote(context.Background()); err != nil {
 		t.Fatal(err)
 	}
+	if got := second.Settings().Preferences["update_channel"]; got != "beta" {
+		t.Fatalf("second device did not receive synced setting: %q", got)
+	}
+	if err := second.SetAppPreference("sync_settings", "off"); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.SetAppPreference("autofill_inline", "off"); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.SyncRemote(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	if err := first.SyncRemote(context.Background()); err != nil {
 		t.Fatal(err)
+	}
+	if got := first.Settings().Preferences["autofill_inline"]; got == "off" {
+		t.Fatal("settings change was shared while settings sync was disabled")
+	}
+	if err := second.SetAppPreference("sync_settings", "on"); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.SetAppPreference("autofill_inline", "off"); err != nil {
+		t.Fatal(err)
+	}
+	if err := second.SyncRemote(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if err := first.SyncRemote(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if got := first.Settings().Preferences["autofill_inline"]; got != "off" {
+		t.Fatalf("first device did not receive synced setting: %q", got)
+	}
+	remoteDevices, err := first.RemoteSyncDevices()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var secondActivity string
+	for _, device := range remoteDevices {
+		if device.Name == "Second device" {
+			secondActivity = device.Activity
+		}
+	}
+	if secondActivity == "" {
+		t.Fatal("remote device activity was not exposed")
+	}
+	if err := second.SyncRemote(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	devicesAfterActivity, err := first.RemoteSyncDevices()
+	if err != nil {
+		t.Fatal(err)
+	}
+	advanced := false
+	for _, device := range devicesAfterActivity {
+		if device.Name == "Second device" && device.Activity > secondActivity {
+			advanced = true
+		}
+	}
+	if !advanced {
+		t.Fatal("remote device activity did not advance after registration")
 	}
 	entries := first.ListWeb()
 	if len(entries) != 2 {

@@ -220,6 +220,7 @@ fun RvVaultApp(
                         version = it.version,
                         joined = it.joined,
                         address = it.address,
+                        activity = it.activity,
                     )
                 }
         } else {
@@ -694,6 +695,7 @@ fun RvVaultApp(
                                     Vault.setAppPreference("sort_field", localSettings.sortField)
                                     Vault.setAppPreference("sort_ascending", localSettings.sortAscending.toString())
                                     Vault.setAppPreference("auto_lock_minutes", localSettings.autoLockMinutes.toString())
+                                    Vault.setAppPreference("sync_settings", "on")
                                 }
                                 Vault.syncRemoteNow()
                             }
@@ -827,6 +829,20 @@ fun RvVaultApp(
                         onRemoteSyncNow = {
                             Vault.syncRemoteNow()
                             loadDevices()
+                        },
+                        onSettingsSync = { enabled ->
+                            scope.launch {
+                                val value = if (enabled) "on" else "off"
+                                runCatching {
+                                    Vault.setAppPreference("sync_settings", value)
+                                    if (enabled) {
+                                        Vault.settings().preferences.forEach { (key, setting) ->
+                                            if (key != "sync_settings") Vault.setAppPreference(key, setting)
+                                        }
+                                    }
+                                    settings = Vault.settings()
+                                }
+                            }
                         },
                         devices = if (profile.local) deviceActions else null,
                         backup = backupActions,

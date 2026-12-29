@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -53,6 +54,7 @@ import androidx.compose.ui.draw.clip
 import io.lauren.renvault.resources.Res
 import io.lauren.renvault.resources.app_logo
 import io.lauren.renvault.resources.author
+import io.lauren.renvault.resources.nso_author
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -122,7 +124,7 @@ private const val ForkSourceLabel = "github.com/PBK-ProdbyKelsie/RenVault-NSO"
 
 private const val ForkSourceUrl = "https://github.com/PBK-ProdbyKelsie/RenVault-NSO"
 
-private const val ForkAuthor = "Kelsie"
+private const val ForkAuthor = "NSO fork by Kelsie"
 
 data class RvSettingsState(
     val profileName: String = "",
@@ -180,6 +182,7 @@ fun RvSettingsScreen(
     onQuick: suspend (Boolean) -> Unit = {},
     onQuickCredential: suspend (Boolean) -> Unit = {},
     onOpenUrl: (String) -> Unit = {},
+    onSettingsSync: (Boolean) -> Unit = {},
 ) {
     var page by remember { mutableStateOf(SettingsPage.Root) }
     val rootList = rememberLazyListState()
@@ -191,7 +194,7 @@ fun RvSettingsScreen(
     ) { page = SettingsPage.Root }
 
     navigation.Content(
-        modifier = modifier,
+        modifier = modifier.imePadding(),
         fraction = 3,
         forward = { targetState != SettingsPage.Root },
     ) { shown ->
@@ -266,6 +269,7 @@ fun RvSettingsScreen(
                 onDevices = { page = SettingsPage.Devices },
                 onRemoteSync = { page = SettingsPage.RemoteSync },
                 onRemoteDevices = { page = SettingsPage.RemoteDevices },
+                onSettingsSync = onSettingsSync,
                 onExport = { page = SettingsPage.Export },
                 onImport = { page = SettingsPage.Import },
                 devices = devices,
@@ -486,6 +490,7 @@ private fun RootPage(
     onDevices: () -> Unit,
     onRemoteSync: () -> Unit,
     onRemoteDevices: () -> Unit,
+    onSettingsSync: (Boolean) -> Unit,
     onExport: () -> Unit,
     onImport: () -> Unit,
     devices: RvDeviceActions?,
@@ -637,7 +642,7 @@ private fun RootPage(
                     RvSection(title = strings.settingsSyncTitle) {
                         RvSegment(
                             index = 0,
-                            count = 3,
+                            count = if (state.remoteSync.enabled) 4 else 3,
                             onClick = onDevices,
                             enabled = !state.remoteSync.enabled,
                             leading = { SettingBadge(RvDevicesIcon, accents.blue) },
@@ -656,7 +661,7 @@ private fun RootPage(
                         }
                         RvSegment(
                             index = 1,
-                            count = 3,
+                            count = if (state.remoteSync.enabled) 4 else 3,
                             onClick = onRemoteSync,
                             leading = { SettingBadge(RvSyncIcon, accents.teal) },
                             supporting = {
@@ -674,7 +679,7 @@ private fun RootPage(
                         }
                         RvSegment(
                             index = 2,
-                            count = 3,
+                            count = if (state.remoteSync.enabled) 4 else 3,
                             onClick = onRemoteDevices,
                             enabled = state.remoteSync.enabled,
                             leading = { SettingBadge(RvDevicesIcon, accents.teal) },
@@ -690,6 +695,19 @@ private fun RootPage(
                             },
                         ) {
                             Text(strings.remoteSyncDevicesTitle, color = MaterialTheme.colorScheme.onSurface)
+                        }
+                        if (state.remoteSync.enabled) {
+                            val enabled = state.appPreferences["sync_settings"] != "off"
+                            RvSegment(
+                                index = 3,
+                                count = 4,
+                                checked = enabled,
+                                onClick = { onSettingsSync(!enabled) },
+                                leading = { SettingBadge(RvSyncIcon, accents.teal) },
+                                trailing = { Switch(checked = enabled, onCheckedChange = null) },
+                            ) {
+                                Text(strings.settingsSyncSettings)
+                            }
                         }
                     }
                 }
@@ -1379,7 +1397,13 @@ private fun AboutPage(
                         index = 1,
                         count = 5,
                         onClick = { onOpenUrl(ForkSourceUrl) },
-                        leading = { SettingBadge(RvGithubIcon, accents.blue) },
+                        leading = {
+                            Image(
+                                painter = painterResource(Res.drawable.nso_author),
+                                contentDescription = null,
+                                modifier = Modifier.size(40.dp).clip(MaterialShapes.Cookie9Sided.toShape()),
+                            )
+                        },
                         overline = { Text(strings.settingsForkCredit) },
                         supporting = { Text(ForkSourceLabel) },
                         trailing = { Icon(RvOpenInNewIcon, contentDescription = null) },
@@ -1399,7 +1423,7 @@ private fun AboutPage(
                     RvSegment(
                         index = 3,
                         count = 5,
-                        onClick = { onOpenUrl("$SourceUrl/issues") },
+                        onClick = { onOpenUrl("$ForkSourceUrl/issues") },
                         leading = { SettingBadge(RvWarningIcon, accents.orange) },
                         trailing = { Icon(RvOpenInNewIcon, contentDescription = null) },
                     ) {
@@ -1490,7 +1514,7 @@ private fun LanguagePage(strings: RvStrings, dialog: Boolean, onBack: () -> Unit
                             val picked = tag == locale.current
                             RvSegment(
                                 index = index,
-                                count = choices.size,
+                                count = 1,
                                 selected = picked,
                                 onClick = { locale.choose(tag) },
                                 leading = { RadioButton(selected = picked, onClick = null) },

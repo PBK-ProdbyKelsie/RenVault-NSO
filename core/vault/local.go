@@ -611,6 +611,7 @@ type DeviceInfo struct {
 	Name     string
 	Self     bool
 	SyncedAt time.Time
+	Activity string
 	Online   bool
 	Platform string
 	Model    string

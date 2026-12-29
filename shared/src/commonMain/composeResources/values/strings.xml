@@ -388,6 +388,7 @@
     <string name="failure_no_network">Connect to a Wi‑Fi network first.</string>
     <string name="failure_bad_photo">That photo can\'t be used.</string>
     <string name="settings_sync_title">Sync</string>
+    <string name="settings_sync_settings">Sync settings across devices</string>
     <string name="remote_sync_title">Remote sync</string>
     <string name="remote_sync_provider">Provider</string>
     <string name="remote_sync_setup_hint">Choose WebDAV, FTP over TLS, or SMB to sync your local vault through your server. You can skip this and set it up later.</string>
@@ -420,6 +421,7 @@
     <string name="remote_database_password_hint">Enter the master password used when this database was created.</string>
     <string name="remote_sync_devices_title">NSO devices</string>
     <string name="remote_sync_devices_intro">Devices connected to this shared remote database. Each device can read and write synced vault data.</string>
+    <string name="remote_sync_device_hide">Hide from this list</string>
     <string name="remote_sync_devices_footer">Sync this database with the selected service now.</string>
     <string name="remote_sync_local_devices_disabled">Local device pairing is unavailable while NSO sync is enabled.</string>
     <string name="photo_filter">Images</string>

@@ -118,7 +118,7 @@ func installVault() {
 		}
 		out := make([]deviceEntry, 0, len(devices))
 		for _, device := range devices {
-			out = append(out, deviceEntry{ID: device.ID, Name: device.Name, Self: device.Self, SyncedAt: millis(device.SyncedAt), Online: device.Online})
+			out = append(out, deviceEntry{ID: device.ID, Name: device.Name, Self: device.Self, SyncedAt: millis(device.SyncedAt), Online: device.Online, Activity: device.Activity})
 		}
 		return out, nil
 	})

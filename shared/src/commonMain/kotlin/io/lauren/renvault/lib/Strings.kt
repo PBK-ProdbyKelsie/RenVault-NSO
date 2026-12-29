@@ -400,6 +400,7 @@ interface RvStrings {
     val trayQuit: String
     val photoFilter: String
     val settingsSyncTitle: String
+    val settingsSyncSettings: String
     val remoteSyncTitle: String
     val remoteSyncProvider: String
     val remoteSyncSetupHint: String
@@ -432,6 +433,7 @@ interface RvStrings {
     val remoteDatabasePasswordHint: String
     val remoteSyncDevicesTitle: String
     val remoteSyncDevicesIntro: String
+    val remoteSyncDeviceHide: String
     val remoteSyncDevicesFooter: String
     val remoteSyncLocalDevicesDisabled: String
     val authLocalAction: String

@@ -1,6 +1,7 @@
 package vault
 
 import (
+	"context"
 	"time"
 )
 
@@ -39,9 +40,17 @@ func (v *Vault) kick() {
 	v.mu.Lock()
 	s := v.syncer
 	n := v.net
+	remoteEnabled := v.p != nil && v.p.RemoteSync.Enabled
 	v.mu.Unlock()
 	n.kick()
 	go v.checkFresh()
+	if remoteEnabled {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+			defer cancel()
+			_ = v.syncRemote(ctx)
+		}()
+	}
 	if s == nil {
 		return
 	}

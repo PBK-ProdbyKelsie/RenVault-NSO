@@ -53,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -71,6 +72,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.lauren.renvault.lib.RvStrings
+import io.lauren.renvault.lib.readPreference
+import io.lauren.renvault.lib.writePreference
 import io.lauren.renvault.lib.relativeOf
 import io.lauren.renvault.ui.theme.RenVault
 import kotlin.coroutines.cancellation.CancellationException
@@ -93,6 +96,7 @@ data class RvDevice(
     val version: String = "",
     val joined: Long = 0,
     val address: String = "",
+    val activity: String = "",
 )
 
 class RvPairCode(val code: String, val size: Int, val modules: ByteArray)
@@ -134,6 +138,12 @@ internal fun DevicesPage(
     var syncing by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<RvDevice?>(null) }
     var shown by remember { mutableStateOf<RvDevice?>(null) }
+    val dismissed = remember(remoteSync) { mutableStateMapOf<String, String>() }
+    val visibleDevices = if (remoteSync) devices.filter { device ->
+        val key = "hidden_remote_device_${device.id}"
+        val activity = dismissed[device.id] ?: readPreference(key)
+        activity == null || device.activity > activity
+    } else devices
 
     var now by remember { mutableLongStateOf(Clock.System.now().toEpochMilliseconds()) }
     LaunchedEffect(Unit) {
@@ -203,10 +213,10 @@ internal fun DevicesPage(
 
             item {
                 RvSection {
-                    devices.forEachIndexed { index, device ->
+                    visibleDevices.forEachIndexed { index, device ->
                         RvSegment(
                             index = index,
-                            count = devices.size,
+                            count = visibleDevices.size,
                             onClick = { shown = device },
                             leading = { DeviceBadge(device, accents.forIndex(index)) },
                             supporting = {
@@ -287,13 +297,20 @@ internal fun DevicesPage(
     shown?.let { device ->
         DeviceSheet(
             device = device,
-            tone = accents.forIndex(devices.indexOfFirst { it.id == device.id }.coerceAtLeast(0)),
+            tone = accents.forIndex(visibleDevices.indexOfFirst { it.id == device.id }.coerceAtLeast(0)),
             status = statusOf(device, now, strings),
             strings = strings,
-            allowRemove = !remoteSync,
+            remoteSync = remoteSync,
+            removeLabel = if (remoteSync) strings.remoteSyncDeviceHide else strings.devicesRemove,
+            allowRemove = true,
             onRemove = {
                 shown = null
-                removing = device
+                if (remoteSync) {
+                    dismissed[device.id] = device.activity
+                    writePreference("hidden_remote_device_${device.id}", device.activity)
+                } else {
+                    removing = device
+                }
             },
             onDismiss = { shown = null },
         )
@@ -682,6 +699,8 @@ private fun DeviceSheet(
     tone: RvTone,
     status: String,
     strings: RvStrings,
+    remoteSync: Boolean,
+    removeLabel: String,
     allowRemove: Boolean,
     onRemove: () -> Unit,
     onDismiss: () -> Unit,
@@ -736,14 +755,14 @@ private fun DeviceSheet(
                 FilledTonalButton(
                     onClick = onRemove,
                     shapes = ButtonDefaults.shapes(),
-                    colors = ButtonDefaults.filledTonalButtonColors(
+                    colors = if (remoteSync) ButtonDefaults.filledTonalButtonColors() else ButtonDefaults.filledTonalButtonColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ),
                     modifier = Modifier.fillMaxWidth().heightIn(min = ButtonDefaults.MediumContainerHeight),
                 ) {
-                    Icon(RvDeleteIcon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
-                    Text(strings.devicesRemove, modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
+                    Icon(if (remoteSync) RvVisibilityOffIcon else RvDeleteIcon, contentDescription = null, modifier = Modifier.size(ButtonDefaults.IconSize))
+                    Text(removeLabel, modifier = Modifier.padding(start = ButtonDefaults.IconSpacing))
                 }
             }
         }

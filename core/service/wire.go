@@ -303,6 +303,7 @@ type deviceEntry struct {
 	Version  string `cbor:"version"`
 	Joined   int64  `cbor:"joined"`
 	Address  string `cbor:"address"`
+	Activity string `cbor:"activity,omitempty"`
 }
 
 type deviceAboutRequest struct {

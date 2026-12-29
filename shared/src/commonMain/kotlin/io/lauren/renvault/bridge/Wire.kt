@@ -255,6 +255,7 @@ data class Device(
     @SerialName("version") val version: String = "",
     @SerialName("joined") val joined: Long = 0,
     @SerialName("address") val address: String = "",
+    @SerialName("activity") val activity: String = "",
 )
 
 @Serializable

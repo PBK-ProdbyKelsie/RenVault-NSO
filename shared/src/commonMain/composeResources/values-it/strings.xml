@@ -383,6 +383,7 @@
     <string name="failure_no_network">Collegati prima a una rete Wi‑Fi.</string>
     <string name="failure_bad_photo">Questa foto non si può usare.</string>
     <string name="settings_sync_title">Sincronizzazione</string>
+    <string name="settings_sync_settings">Sincronizza le impostazioni tra dispositivi</string>
     <string name="remote_sync_title">Sincronizzazione remota</string>
     <string name="remote_sync_provider">Servizio</string>
     <string name="remote_sync_setup_hint">Scegli WebDAV, FTP con TLS o SMB per sincronizzare il vault locale tramite il tuo server. Puoi saltare e configurarlo più tardi.</string>
@@ -415,6 +416,7 @@
     <string name="remote_database_password_hint">Inserisci la password principale usata per creare questo database.</string>
     <string name="remote_sync_devices_title">Dispositivi NSO</string>
     <string name="remote_sync_devices_intro">Dispositivi collegati a questo database remoto condiviso. Ogni dispositivo può leggere e scrivere i dati sincronizzati.</string>
+    <string name="remote_sync_device_hide">Nascondi da questo elenco</string>
     <string name="remote_sync_devices_footer">Sincronizza ora il database con il servizio selezionato.</string>
     <string name="remote_sync_local_devices_disabled">L’abbinamento locale dei dispositivi non è disponibile mentre la sincronizzazione NSO è attiva.</string>
     <string name="photo_filter">Immagini</string>

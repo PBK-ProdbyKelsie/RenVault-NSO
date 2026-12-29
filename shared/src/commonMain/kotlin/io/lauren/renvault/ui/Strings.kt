@@ -95,6 +95,7 @@ import io.lauren.renvault.resources.tray_open
 import io.lauren.renvault.resources.tray_quit
 import io.lauren.renvault.resources.photo_filter
 import io.lauren.renvault.resources.settings_sync_title
+import io.lauren.renvault.resources.settings_sync_settings
 import io.lauren.renvault.resources.remote_sync_title
 import io.lauren.renvault.resources.remote_sync_provider
 import io.lauren.renvault.resources.remote_sync_enabled
@@ -125,6 +126,7 @@ import io.lauren.renvault.resources.remote_database_password_title
 import io.lauren.renvault.resources.remote_database_password_hint
 import io.lauren.renvault.resources.remote_sync_devices_title
 import io.lauren.renvault.resources.remote_sync_devices_intro
+import io.lauren.renvault.resources.remote_sync_device_hide
 import io.lauren.renvault.resources.remote_sync_devices_footer
 import io.lauren.renvault.resources.remote_sync_local_devices_disabled
 import io.lauren.renvault.resources.auth_local_action
@@ -1679,6 +1681,7 @@ private class ResourceStrings(
     override val trayQuit: String get() = text(Res.string.tray_quit)
     override val photoFilter: String get() = text(Res.string.photo_filter)
     override val settingsSyncTitle: String get() = text(Res.string.settings_sync_title)
+    override val settingsSyncSettings: String get() = text(Res.string.settings_sync_settings)
     override val remoteSyncTitle: String get() = text(Res.string.remote_sync_title)
     override val remoteSyncProvider: String get() = text(Res.string.remote_sync_provider)
     override val remoteSyncSetupHint: String get() = text(Res.string.remote_sync_setup_hint)
@@ -1711,6 +1714,7 @@ private class ResourceStrings(
     override val remoteDatabasePasswordHint: String get() = text(Res.string.remote_database_password_hint)
     override val remoteSyncDevicesTitle: String get() = text(Res.string.remote_sync_devices_title)
     override val remoteSyncDevicesIntro: String get() = text(Res.string.remote_sync_devices_intro)
+    override val remoteSyncDeviceHide: String get() = text(Res.string.remote_sync_device_hide)
     override val remoteSyncDevicesFooter: String get() = text(Res.string.remote_sync_devices_footer)
     override val remoteSyncLocalDevicesDisabled: String get() = text(Res.string.remote_sync_local_devices_disabled)
     override val authLocalAction: String get() = text(Res.string.auth_local_action)
