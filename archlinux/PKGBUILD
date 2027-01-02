@@ -1,5 +1,5 @@
 pkgname=renvaultnso
-pkgver=1.0.0.beta31
+pkgver=1.0.0.beta.38.r1.gdb13b30
 pkgrel=1
 pkgdesc='Password and passkey manager with WebDAV, FTP, and SMB sync'
 arch=('x86_64')
@@ -10,11 +10,16 @@ makedepends=('git' 'go' 'jdk-openjdk')
 source=('renvaultnso::git+https://github.com/PBK-ProdbyKelsie/RenVault-NSO.git#branch=renvault-nso-new-sync-options')
 sha256sums=('SKIP')
 
+pkgver() {
+  cd "$srcdir/renvaultnso"
+  git describe --tags --match 'v*' | sed 's/^v//;s/\([^-]*-g\)/r\1/;s/-/./g'
+}
+
 build() {
   cd "$srcdir/renvaultnso"
   ./gradlew --no-daemon :desktopApp:createDistributable \
     -Drenvault.main=VaultMainKt \
-    -Prenvault.version="$pkgver" \
+    -Prenvault.version="${pkgver%.r*}" \
     -Prenvault.version_code=1031 \
     -Prenvault.package_version=1.0.31
 }
