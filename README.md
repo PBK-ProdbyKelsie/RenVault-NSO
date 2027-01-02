@@ -1,16 +1,16 @@
 # RenVaultNSO (New Sync Options)
 
-A fork of Lauren's RenVault password and passkey manager for Android, Windows, Linux and macOS.
+A fork of Lauren's RenVault cross-platform credentials manager program.
 
 RenVault works in one of two modes by default:
 
 - **iCloud Keychain** – sign in with your Apple Account and RenVault reads and writes the same passwords and passkeys you use on iPhone, iPad and Mac.
 - **Local vault** – no RenVault account. The vault lives on your devices and syncs directly between the ones you pair with a QR code. You can also sync it through a WebDAV server, an FTP server with TLS, or an SMB share.
 
-RenVaultNSO adds more sync options:
-- **WebDAV** – Sync through a WebDAV endpoint that allows `PROPFIND`, `GET`, `MKCOL` and `PUT` with HTTP Basic authentication.
-- **FTPS** – Sync through FTP with explicit TLS for both the control and data connections. SFTP is not supported.
-- **SMB** – Sync through an SMB2/SMB3 share, preferably on a trusted LAN or VPN.
+Where RenVaultNSO comes in is adding more sync options, as the name would suggest:
+- **WebDAV** – You can now sync through a WebDAV endpoint. _(the endpoint must allow `PROPFIND`, `GET`, `MKCOL` and `PUT` with HTTP authentication)_
+- **FTPS** – Not a WebDAV fan? Sync through FTP with explicit TLS support for both the control and data connections. (FTPS only, SFTP unsupported)
+- **SMB** – Sync through an SMB2/SMB3 share. (THIS MODE IS ONLY INTENDED FOR LAN OR VPN USE - WLAN SUPPORT IS ONLY AVAILABLE AT YOUR OWN RISK)
 
 ## Features
 
@@ -24,7 +24,7 @@ RenVaultNSO adds more sync options:
 - Unlock with fingerprint, face, Windows Hello or the device PIN
 - Encrypted `.renvault` backups and CSV import
 - Optional local vault sync through WebDAV, FTP over TLS, or SMB
-- Checks whether a password appeared in a known data breach
+- Checks whether a password appeared in a known data breach 
 - Material 3 Expressive design, light and dark theme
 
 ## Download
@@ -65,7 +65,7 @@ Then:
 
 ## Privacy and security
 
-RenVaultNSO has no servers, no account of its own and no analytics. Your passwords never pass through anyone except Apple (in iCloud mode) or your servers of choice (Using NSO mode) and your own devices.
+RenVault has no servers, no account of its own and no analytics. Your passwords never pass through anyone except Apple (in iCloud mode) or your servers of choice (Using NSO mode) and your own devices.
 
 **How your data is protected**
 
@@ -88,11 +88,11 @@ In local mode nothing reaches Apple or the anisette server, while if any of the 
 
 When remote sync is enabled for a local vault, RenVault stores per-device sync snapshots in the selected server folder. Vault records and profile data in those snapshots are encrypted; device IDs, public keys, clocks, and remembered network addresses remain visible to the selected service. Use a full HTTP or HTTPS URL for WebDAV, `host:port` for FTP or SMB, and include the SMB share as the first part of its folder path (for example `Backups/RenVault`). The connection settings are stored inside the encrypted vault. FTP connections require explicit TLS.
 
-### Supported WebDAV servers
+### Actively supported and tested WebDAV servers
 
 These are compatibility targets, not a certification of every server version or configuration. The server must allow the WebDAV methods listed above, accept HTTP Basic authentication, and grant the account read and write access to the chosen folder. Use HTTPS and an app password when the server supports or requires one.
 
-- [Nextcloud](https://docs.nextcloud.com/server/stable/developer_manual/client_apis/WebDAV/basic.html) – use the account's files endpoint, such as `https://cloud.example.com/remote.php/dav/files/alice`.
+- [Nextcloud](https://docs.nextcloud.com/server/stable/developer_manual/client_apis/WebDAV/basic.html) – use the account's files endpoint, such as `https://cloud.example.com/remote.php/dav/files/examplename`.
 - [ownCloud](https://doc.owncloud.com/server/10.16/classic_ui/files/access_webdav.html) – use the server's WebDAV endpoint and an account permitted to access it.
 - [Synology WebDAV Server](https://kb.synology.com/en-global/DSM/tutorial/What_network_ports_are_used_by_Synology_services) – use the configured HTTP or HTTPS WebDAV address; Synology commonly uses ports 5005 and 5006.
 - [Apache `mod_dav`](https://httpd.apache.org/docs/2.4/en/mod/mod_dav.html) – use a writable DAV collection configured with `mod_dav_fs`.
@@ -101,6 +101,9 @@ To report a security problem, see [SECURITY.md](SECURITY.md).
 
 ## License
 
-RenVaultNSO is released under the [GNU General Public License v3.0](LICENSE).
+RenVault is released under the [GNU General Public License v3.0](LICENSE).
+RenVaultNSO related work is also released under the [GNU General Public License v3.0](LICENSE).
 
 RenVault is not affiliated with or endorsed by Apple. iCloud and Apple Account are trademarks of Apple Inc.
+
+
