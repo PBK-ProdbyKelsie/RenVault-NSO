@@ -270,6 +270,7 @@ private fun segmentShapes(index: Int, count: Int): ListItemShapes {
 @Composable
 fun rvSegmentColors(): ListItemColors = ListItemDefaults.segmentedColors(
     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
     selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
     selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
 )

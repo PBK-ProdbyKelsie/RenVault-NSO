@@ -243,7 +243,7 @@ fun RvVaultApp(
         settings = runCatching { Vault.settings() }.getOrDefault(Settings())
         applySyncedPreferences(settings.preferences)
         settings.preferences[NameNoticeKey]?.let { nameNotice = it != "off" }
-        RvScreenshots.applySynced(settings.preferences["block_screenshots"] != "off")
+        settings.preferences["block_screenshots"]?.let { RvScreenshots.applySynced(it != "off") }
         RvUpdates.applySynced(settings.preferences["update_channel"], settings.preferences["update_auto"])
         remoteSync = runCatching { Vault.remoteSync() }.getOrDefault(RemoteSyncConfig())
         loadDevices()

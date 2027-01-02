@@ -25,7 +25,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -41,7 +40,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.MaterialTheme
@@ -700,7 +698,7 @@ private fun RootPage(
                         }
                         if (state.remoteSync.enabled) {
                             val enabled = state.appPreferences["sync_settings"] != "off"
-                            SettingsActionSegment(
+                            RvSegment(
                                 index = 3,
                                 count = 4,
                                 onClick = { onSettingsSync(!enabled) },
@@ -1257,40 +1255,6 @@ private fun channelLabel(channel: String, strings: RvStrings): String =
     if (channel == "stable") strings.settingsChannelStable else channel.replaceFirstChar { it.uppercase() }
 
 @Composable
-private fun SettingsActionSegment(
-    index: Int,
-    count: Int,
-    onClick: () -> Unit,
-    leading: @Composable () -> Unit,
-    trailing: @Composable () -> Unit,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        shape = ListItemDefaults.segmentedShapes(index = index, count = count).shape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 72.dp)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            leading()
-            Column(
-                modifier = Modifier.weight(1f).padding(start = 16.dp, end = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-                content = content,
-            )
-            trailing()
-        }
-    }
-}
-
-@Composable
 private fun ChannelPill(channel: String, strings: RvStrings) {
     val accents = RenVault.accents
     val tone = when (channel) {
@@ -1428,7 +1392,7 @@ private fun AboutPage(
                     ) {
                         Text(Author)
                     }
-                    SettingsActionSegment(
+                    RvSegment(
                         index = 1,
                         count = 5,
                         onClick = { onOpenUrl(ForkSourceUrl) },
@@ -1439,11 +1403,11 @@ private fun AboutPage(
                                 modifier = Modifier.size(40.dp).clip(MaterialShapes.Cookie9Sided.toShape()),
                             )
                         },
+                        overline = { Text(strings.settingsForkCredit) },
+                        supporting = { Text(ForkSourceLabel) },
                         trailing = { Icon(RvOpenInNewIcon, contentDescription = null) },
                     ) {
-                        Text(strings.settingsForkCredit)
                         Text(ForkAuthor)
-                        Text(ForkSourceLabel)
                     }
                     RvSegment(
                         index = 2,

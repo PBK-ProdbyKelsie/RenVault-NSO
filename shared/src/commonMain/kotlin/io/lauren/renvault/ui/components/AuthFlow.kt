@@ -525,7 +525,8 @@ fun RvAuthFlow(
         masterRepeat = ""
         masterError = ""
         steps.removeLastOrNull()
-        if (steps.lastOrNull() == AuthStep.LocalChoice) local = null
+        if (steps.lastOrNull() == AuthStep.LocalChoice || steps.lastOrNull() == AuthStep.RemoteDatabase) local = null
+        if (steps.lastOrNull() == AuthStep.RemoteSync) remoteDatabaseExisting = false
         Unit
     }
 

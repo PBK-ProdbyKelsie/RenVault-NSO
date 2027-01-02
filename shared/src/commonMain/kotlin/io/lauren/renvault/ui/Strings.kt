@@ -1005,6 +1005,8 @@ private val TextResources = listOf(
     Res.string.settings_lock_now,
     Res.string.settings_check_pwned,
     Res.string.settings_about_title,
+    Res.string.settings_about_app_name,
+    Res.string.settings_fork_credit,
     Res.string.settings_last_sync,
     Res.string.settings_synced_never,
     Res.string.settings_sign_out,
@@ -1139,6 +1141,7 @@ private val TextResources = listOf(
     Res.string.failure_no_network,
     Res.string.failure_bad_photo,
     Res.string.settings_sync_title,
+    Res.string.settings_sync_settings,
     Res.string.remote_sync_title,
     Res.string.remote_sync_provider,
     Res.string.remote_sync_setup_hint,
@@ -1171,6 +1174,7 @@ private val TextResources = listOf(
     Res.string.remote_database_password_hint,
     Res.string.remote_sync_devices_title,
     Res.string.remote_sync_devices_intro,
+    Res.string.remote_sync_device_hide,
     Res.string.remote_sync_devices_footer,
     Res.string.remote_sync_local_devices_disabled,
     Res.string.photo_filter,
@@ -1209,7 +1213,7 @@ private val LoadedStrings = mutableMapOf<ResourceEnvironment, RvStrings>()
 
 private val LoadingStrings = Mutex()
 
-private suspend fun loadStrings(environment: ResourceEnvironment): RvStrings = LoadingStrings.withLock {
+internal suspend fun loadStrings(environment: ResourceEnvironment): RvStrings = LoadingStrings.withLock {
     LoadedStrings[environment]?.let { return it }
     val loaded = coroutineScope {
         val texts = TextResources.map { resource ->
